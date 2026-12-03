@@ -5,7 +5,7 @@
 <meta name="description" content="Học cách dùng AI, luyện tiếng Anh và ghi nhớ từ mới mỗi ngày. Sổ tay AI dành cho người học ở mọi lứa tuổi.">
 <title>Sổ tay AI · Học chủ động, nhớ dài lâu</title>
 <link rel="icon" href="book.png" type="image/png"><link rel="stylesheet" href="app.css?v=17"><link rel="stylesheet" href="motion.css?v=4">
-<script src="language-service.js" defer></script><script src="motion.js?v=4" defer></script><script type="module" src="pages-entry.mjs?v=21"></script>
+<script src="language-service.js" defer></script><script src="motion.js?v=4" defer></script><script type="module" src="pages-entry.mjs?v=22"></script>
 </head>
 <body>
 <a href="#main-content" class="skip-link">Đến nội dung chính</a>
@@ -25,6 +25,16 @@
   <div class="dialog-top"><h2 id="mobile-more-title">Thêm</h2><button class="icon-button" type="button" data-action="close-more" aria-label="Đóng">×</button></div>
   <div id="mobile-more-links"></div>
   <button class="button full" type="button" data-action="guide-replay"><span data-icon="book"></span> Sách hướng dẫn</button>
+</dialog>
+<dialog id="migration-dialog" aria-labelledby="migration-title">
+  <form id="migration-form">
+    <div class="dialog-top"><h2 id="migration-title">Đăng nhập trên máy khác</h2><button class="icon-button" type="button" data-action="close-migration" aria-label="Đóng">×</button></div>
+    <p>Chuyển hồ sơ, thẻ từ, tiến độ và lịch sử chat lên tài khoản trực tuyến. Bạn có thể giữ tên đăng nhập cũ nếu tên đó còn trống.</p>
+    <label>Tên đăng nhập trực tuyến<input name="username" autocomplete="username" required minlength="3" maxlength="30" pattern="[A-Za-z0-9_.\-]+"></label>
+    <label>Mật khẩu hồ sơ cũ<input name="password" type="password" autocomplete="current-password" required minlength="8" maxlength="128"></label>
+    <p id="migration-status" class="form-status" role="status"></p>
+    <button class="button primary full" type="submit">Chuyển tài khoản</button>
+  </form>
 </dialog>
 <dialog id="card-dialog" aria-labelledby="card-dialog-title"><form id="card-form"><div class="dialog-top"><div><p class="eyebrow">BỘ SƯU TẬP CỦA BẠN</p><h2 id="card-dialog-title">Thêm một từ mới</h2></div><button class="icon-button" type="button" data-action="close-card" aria-label="Đóng">×</button></div><label>Từ hoặc cụm từ<input name="word" required maxlength="80" placeholder="Ví dụ: make progress" autocomplete="off"></label><label>Nghĩa tiếng Việt<input name="meaning" required maxlength="200" placeholder="tiến bộ"></label><label>Câu ví dụ <span class="muted">(tùy chọn)</span><textarea name="example" maxlength="300" rows="2" placeholder="I'm making progress every day."></textarea></label><p id="card-error" class="form-status" role="status"></p><button class="button primary full" type="submit">Lưu vào bộ thẻ ＋</button></form></dialog>
 <div id="toast" class="toast" role="status" aria-live="polite"></div><noscript><p class="noscript">Vui lòng bật JavaScript để đăng nhập và sử dụng Sổ tay AI.</p></noscript>

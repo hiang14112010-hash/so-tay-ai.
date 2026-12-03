@@ -4,7 +4,7 @@ import {addTestProgress,sampleRanking,testNames,testPassword} from './test-accou
 const fresh=()=>({users:[],cards:[],reviews:[],awards:[],attempts:[],conversations:[]});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const field=(v,min,max,label)=>{if(typeof v!=='string'||v.trim().length<min||v.trim().length>max)throw fail(`${label} cần từ ${min} đến ${max} ký tự.`);return v.trim();};
-const publicUser=({id,username,name,intro,guide,goal,publicRank,socialProvider,testSlot})=>({id,username,name,intro,guide,goal,publicRank,...(socialProvider?{socialProvider}:{}),...(testSlot?{testAccount:true}:{})});
+const publicUser=({id,username,name,intro,guide,goal,publicRank,socialProvider,testSlot,online})=>({id,username,name,intro,guide,goal,publicRank,...(socialProvider?{socialProvider}:{}),...(testSlot?{testAccount:true}:{}),...(online?{online:true}:{})});
 const shuffle=list=>[...list].sort(()=>Math.random()-.5);
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 
@@ -92,6 +92,14 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
     if(!user)throw fail('Vui lòng đăng nhập hồ sơ trên trình duyệt này.',401);
     const uid=user.id;
     if(route==='logout'){session.clear();return {ok:true};}
+    if(route==='backup-for-migration'&&verb==='GET'){
+      if(user.testSlot||!user.username)throw fail('Hồ sơ này không hỗ trợ chuyển tài khoản.');
+      const own=key=>(state[key]??[]).filter(item=>item.userId===uid);
+      return {
+        profile:{intro:user.intro,guide:user.guide,goal:user.goal,publicRank:user.publicRank},
+        cards:own('cards'),reviews:own('reviews'),awards:own('awards'),conversations:own('conversations')
+      };
+    }
     if(route==='profile'&&verb==='POST'){
       const goal=b.goal??user.goal,guide=b.guide??user.guide;
       if(![5,10,15].includes(goal)||!Number.isInteger(guide)||guide<0||guide>4||(b.publicRank!==undefined&&typeof b.publicRank!=='boolean')||(b.intro!==undefined&&typeof b.intro!=='boolean'))throw fail('Cài đặt không hợp lệ.');
