@@ -35,44 +35,59 @@ export function browserAccountsAPI(local){
     }finally{clearTimeout(timer);}
   }
 
-  function agree(result){
+  async function startSession(result){
     remember(result.token);
+    await local.request('logout',{}).catch(()=>{});
     return {user:result.user};
+  }
+
+  async function moveProfile(user,username,password){
+    const backup=await local.request('backup-for-migration');
+    return startSession(await online('migrate',{username,password,name:user.name,backup}));
+  }
+
+  async function login(data){
+    let onlineError;
+    try{return await startSession(await online('login',data));}
+    catch(error){
+      if(error.status&&![401,429].includes(error.status)&&error.status<500)throw error;
+      onlineError=error;
+    }
+
+    let legacy;
+    try{legacy=await local.request('login',data);}
+    catch(error){
+      if(onlineError.status!==401)throw onlineError;
+      if(error.status!==401)throw error;
+      throw new Error('Tên đăng nhập hoặc mật khẩu chưa đúng. Với hồ sơ cũ, hãy đăng nhập một lần trên trình duyệt đã tạo hồ sơ.');
+    }
+
+    const {user}=legacy;
+    if(user.testAccount)return legacy;
+    if(onlineError.status!==401)return {...legacy,notice:'Đã mở hồ sơ trên máy này. Hãy đăng nhập lại khi kết nối được máy chủ để đồng bộ.'};
+    try{return await moveProfile(user,user.username,data.password);}
+    catch(error){
+      if(error.status!==409)return {...legacy,notice:error.message};
+      try{return await startSession(await online('login',data));}
+      catch(retry){
+        if(retry.status!==401)return {...legacy,notice:retry.message};
+        return {...legacy,nameConflict:true,notice:'Tên đăng nhập đã trùng. Mở Tài khoản để chọn tên khác.'};
+      }
+    }
   }
 
   return {
     supportsOnline:true,
     get temporary(){return !token&&local.temporary;},
     async request(path,data,method){
-      if(path==='register'){
-        const result=await online(path,data,method);
-        await local.request('logout',{}).catch(()=>{});
-        return agree(result);
-      }
-      if(path==='login'){
-        try{
-          const result=await online(path,data,method);
-          await local.request('logout',{}).catch(()=>{});
-          return agree(result);
-        }catch(error){
-          if(error.status&&error.status!==401&&error.status<500)throw error;
-          try{return await local.request(path,data,method);}
-          catch(legacyError){
-            if(error.status!==401)throw error;
-            if(legacyError.status!==401)throw legacyError;
-            throw new Error('Tên đăng nhập hoặc mật khẩu chưa đúng. Nếu là hồ sơ cũ, mở trình duyệt đã tạo hồ sơ để bật đăng nhập trên máy khác.');
-          }
-        }
-      }
+      if(path==='register')return startSession(await online(path,data,method));
+      if(path==='login')return login(data);
       if(path==='migrate-profile'){
         const {user}=await local.request('session');
         if(!user?.username||user.testAccount)throw new Error('Hãy đăng nhập hồ sơ cũ để chuyển tài khoản.');
         try{await local.request('login',{username:user.username,password:data.password});}
         catch(error){throw new Error(error.message);}
-        const backup=await local.request('backup-for-migration');
-        const result=await online('migrate',{username:data.username,password:data.password,name:user.name,backup});
-        await local.request('logout',{}).catch(()=>{});
-        return agree(result);
+        return moveProfile(user,data.username,data.password);
       }
       if(!token)return local.request(path,data,method);
       try{

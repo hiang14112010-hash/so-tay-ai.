@@ -11,7 +11,7 @@
   const localTutor=window.studyAI;
   const socialAuth=window.studySocial;
   const socialLabels={google:'Google',facebook:'Facebook'};
-  let authBusy=false;
+  let authBusy=false,accountNameConflict=false;
   const compactChat=matchMedia('(max-width:820px)');
   const mobileNavigation=matchMedia('(max-width:650px)');
   const secondaryRoutes=['tools','translate','leaderboard'];
@@ -42,7 +42,7 @@
       <p id="social-status" class="form-status" role="status"></p>
       <button type="button" class="text-link" data-action="retry-social" hidden>Tải lại trang</button></div>`:'';
     const storageSummary=supportsOnline?'Cách lưu hồ sơ':temporary?'Lưu trữ tạm trong phiên này':local?'Tiến độ lưu trên trình duyệt này':'Tiến độ được lưu theo tài khoản';
-    const storageDetail=supportsOnline?'Hồ sơ mới tạo bằng tên đăng nhập và mật khẩu lưu tiến độ trên tài khoản. Hồ sơ cũ có thể chuyển từ trình duyệt đã tạo. Tiến độ đăng nhập qua Google vẫn lưu trong trình duyệt.':temporary?'Tiến độ trong phiên này sẽ mất khi tải lại hoặc đóng trang.':'Flashcard, tiến độ và lịch ôn được lưu trên '+(local?'trình duyệt này. Xóa dữ liệu website sẽ xóa hồ sơ trên trình duyệt.':'máy chủ website theo tài khoản.');
+    const storageDetail=supportsOnline?'Hồ sơ mới tạo bằng tên đăng nhập và mật khẩu lưu tiến độ trên tài khoản. Hồ sơ cũ tự đồng bộ khi đăng nhập trên trình duyệt đã tạo. Tiến độ đăng nhập qua Google vẫn lưu trong trình duyệt.':temporary?'Tiến độ trong phiên này sẽ mất khi tải lại hoặc đóng trang.':'Flashcard, tiến độ và lịch ôn được lưu trên '+(local?'trình duyệt này. Xóa dữ liệu website sẽ xóa hồ sơ trên trình duyệt.':'máy chủ website theo tài khoản.');
     $('auth-screen').innerHTML=`<div class="auth-layout">
       <div class="auth-art">
         <div class="auth-brand-row">${brand}<span class="auth-edition">MỌI LỨA TUỔI</span></div>
@@ -63,11 +63,11 @@
         ${temporary?'<p class="form-status" role="status">Không mở được bộ nhớ trình duyệt. Tiến độ phiên này sẽ mất khi tải lại.</p>':''}
         <div class="auth-tabs" role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký"><button type="button" role="tab" aria-selected="${!register}" data-action="login-tab">Đăng nhập</button><button type="button" role="tab" aria-selected="${register}" data-action="register-tab">Tạo tài khoản</button></div>
         <form id="auth-form" data-register="${register}">
-          ${supportsOnline?'<p class="auth-mode-note">Dùng tên đăng nhập và mật khẩu trên nhiều thiết bị.</p>':local?'<p class="auth-mode-note">Tên đăng nhập và mật khẩu chỉ dùng trên trình duyệt này.</p>':''}
+          ${supportsOnline?`<p class="auth-mode-note">${register?'Tài khoản, tiến độ và lịch sử chat được lưu để dùng trên nhiều thiết bị.':'Hồ sơ cũ tự đồng bộ tiến độ và lịch sử chat khi đăng nhập trên trình duyệt đã tạo.'}</p>`:local?'<p class="auth-mode-note">Tên đăng nhập và mật khẩu chỉ dùng trên trình duyệt này.</p>':''}
           ${register?'<label for="auth-name">Tên hiển thị</label><div class="auth-input-wrap">'+icon('user')+'<input id="auth-name" name="name" autocomplete="nickname" required minlength="2" maxlength="32" placeholder="Bạn muốn được gọi là gì?"></div>':''}
           <label for="auth-username">Tên đăng nhập</label><div class="auth-input-wrap">${icon('user')}<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" placeholder="Ví dụ: minh.anh11"></div>
           <label for="auth-password">Mật khẩu</label><div class="auth-input-wrap password-wrap">${icon('shield')}<input id="auth-password" type="password" name="password" autocomplete="${register?'new-password':'current-password'}" required minlength="8" maxlength="128" placeholder="Tối thiểu 8 ký tự"><button type="button" class="password-toggle" data-action="toggle-password" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div>
-          ${register?'<label class="check-label auth-consent"><input type="checkbox" required><span>Tôi hiểu '+(supportsOnline?'hồ sơ và tiến độ được lưu theo tài khoản.':temporary?'tiến độ sẽ mất khi tải lại trang.':local?'hồ sơ và tiến độ được lưu trên trình duyệt này.':'tiến độ học được lưu theo tài khoản.')+'</span></label>':''}
+          ${register&&!supportsOnline?'<label class="check-label auth-consent"><input type="checkbox" required><span>Tôi hiểu '+(temporary?'tiến độ sẽ mất khi tải lại trang.':local?'hồ sơ và tiến độ được lưu trên trình duyệt này.':'tiến độ học được lưu theo tài khoản.')+'</span></label>':''}
           <p class="form-status" id="auth-status" role="status"></p>
           <button class="button primary full auth-submit" type="submit"><span>${register?'Tạo tài khoản của tôi':'Vào không gian học'}</span>${icon('arrow')}</button>
         </form>
@@ -356,8 +356,8 @@
     const log=$('chat-log');
     log.scrollTop=log.scrollHeight;
   }
-  function canMigrate(){return window.studyLocal?.supportsOnline&&user?.username&&!user.online&&!user.testAccount;}
-  function accountPage(){return heading('Không gian mang tên bạn.','Điều chỉnh một mục tiêu vừa sức, rồi kiên trì với nó.')+`<div class="two-columns account-grid"><form id="profile-form" class="card"><h2>Hồ sơ học tập</h2><label>Tên hiển thị<input name="name" value="${esc(user.name)}" required minlength="2" maxlength="32"></label><label>${user.socialProvider?'Phương thức đăng nhập':'Tên đăng nhập'}<input value="${esc(socialLabels[user.socialProvider]||user.username)}" readonly aria-readonly="true"></label><label>Mục tiêu mỗi ngày<select name="goal">${[5,10,15].map(n=>`<option value="${n}" ${user.goal===n?'selected':''}>${n} câu trả lời đúng mới</option>`).join('')}</select></label><label>Hiệu ứng chuyển động<select id="motion-mode" name="motion">${[["system","Theo cài đặt hệ thống"],["full","Bật đầy đủ hiệu ứng"],["reduced","Giảm chuyển động"]].map(([v,t])=>`<option value="${v}" ${window.studyMotion?.preference()===v?"selected":""}>${t}</option>`).join("")}</select></label><p class="privacy-note">Tùy chọn chuyển động áp dụng riêng cho trình duyệt này.</p><p id="profile-status" class="form-status" role="status"></p><button class="button primary full">Lưu thay đổi</button></form><div class="card"><h2>Hành trình của bạn</h2><p class="subtext">${user.online?'Tiến độ, từ cá nhân và lịch ôn được lưu theo tài khoản.':'Tiến độ, từ cá nhân và lịch ôn được lưu trong trình duyệt này.'}</p>${canMigrate()?'<button class="button primary full" type="button" data-action="open-migration">Bật đăng nhập trên máy khác</button>':''}<button class="button full" data-action="guide-replay">${icon('book')} Đọc lại sách hướng dẫn</button><button class="button full" data-action="intro-replay" style="margin-top:12px">${icon('spark')} Xem lại intro</button><hr style="border:0;border-top:1px solid var(--line);margin:27px 0"><button class="button full danger" data-action="logout">Đăng xuất</button></div></div>`;}
+  function hasNameConflict(){return accountNameConflict&&user?.username&&!user.online&&!user.testAccount;}
+  function accountPage(){return heading('Không gian mang tên bạn.','Điều chỉnh một mục tiêu vừa sức, rồi kiên trì với nó.')+`<div class="two-columns account-grid"><form id="profile-form" class="card"><h2>Hồ sơ học tập</h2><label>Tên hiển thị<input name="name" value="${esc(user.name)}" required minlength="2" maxlength="32"></label><label>${user.socialProvider?'Phương thức đăng nhập':'Tên đăng nhập'}<input value="${esc(socialLabels[user.socialProvider]||user.username)}" readonly aria-readonly="true"></label><label>Mục tiêu mỗi ngày<select name="goal">${[5,10,15].map(n=>`<option value="${n}" ${user.goal===n?'selected':''}>${n} câu trả lời đúng mới</option>`).join('')}</select></label><label>Hiệu ứng chuyển động<select id="motion-mode" name="motion">${[["system","Theo cài đặt hệ thống"],["full","Bật đầy đủ hiệu ứng"],["reduced","Giảm chuyển động"]].map(([v,t])=>`<option value="${v}" ${window.studyMotion?.preference()===v?"selected":""}>${t}</option>`).join("")}</select></label><p class="privacy-note">Tùy chọn chuyển động áp dụng riêng cho trình duyệt này.</p><p id="profile-status" class="form-status" role="status"></p><button class="button primary full">Lưu thay đổi</button></form><div class="card"><h2>Hành trình của bạn</h2><p class="subtext">${user.online?'Tiến độ, từ cá nhân và lịch ôn được lưu theo tài khoản.':'Tiến độ, từ cá nhân và lịch ôn được lưu trong trình duyệt này.'}</p>${hasNameConflict()?'<button class="button primary full" type="button" data-action="open-migration">Chọn tên đăng nhập khác</button>':''}<button class="button full" data-action="guide-replay">${icon('book')} Đọc lại sách hướng dẫn</button><button class="button full" data-action="intro-replay" style="margin-top:12px">${icon('spark')} Xem lại intro</button><hr style="border:0;border-top:1px solid var(--line);margin:27px 0"><button class="button full danger" data-action="logout">Đăng xuất</button></div></div>`;}
 
   document.addEventListener('click',async event=>{
     if(event.target.closest('#mobile-more a'))$('mobile-more').close();
@@ -426,7 +426,7 @@
       if(action==='login-tab')showAuth(false);
       if(action==='register-tab')showAuth(true);
       if(action==='retry')renderRoute();
-      if(action==='open-migration'&&canMigrate()){
+      if(action==='open-migration'&&hasNameConflict()){
         const form=$('migration-form');
         form.reset();
         form.elements.username.value=user.username;
@@ -434,7 +434,7 @@
         $('migration-dialog').showModal();
       }
       if(action==='close-migration')$('migration-dialog').close();
-      if(action==='logout'){b.disabled=true;await api('logout',{});user=null;resetChat();attempt=null;words=[];promptDraft.context='';deckFilter='all';search='';flashIndex=0;openStudyCard=null;introChoice='';$('card-dialog').close();history.replaceState(null,'',location.pathname);showAuth();}
+      if(action==='logout'){b.disabled=true;await api('logout',{});user=null;accountNameConflict=false;resetChat();attempt=null;words=[];promptDraft.context='';deckFilter='all';search='';flashIndex=0;openStudyCard=null;introChoice='';$('card-dialog').close();history.replaceState(null,'',location.pathname);showAuth();}
       if(action==='intro-back'){introStep--;showIntro();}
       if(action==='intro-next'){if(introStep<3){introStep++;showIntro();}else{b.disabled=true;user=(await api('profile',{intro:true})).user;guideReplay=user.guide>=4;guideStep=-1;showGuide();}}
       if(action==='intro-replay'){introStep=0;showIntro();}
@@ -554,11 +554,11 @@
   document.addEventListener('submit',async e=>{const f=e.target;if(!['auth-form','prompt-form','card-form','translate-form','chat-form','profile-form','migration-form'].includes(f.id))return;e.preventDefault();if(f.id==='prompt-form'||(f.id==='auth-form'&&authBusy))return;const b=f.querySelector('[type="submit"],button:not([type])');if(b?.disabled)return;if(b)b.disabled=true;
   if(f.id==='auth-form')authBusy=true;
   try{
-    if(f.id==='auth-form'){const data=Object.fromEntries(new FormData(f));$('auth-status').textContent='';user=(await api(f.dataset.register==='true'?'register':'login',data)).user;aiConfigured=(await api('session')).aiConfigured;enter();if(canMigrate())toast('Vào Tài khoản để bật đăng nhập trên máy khác.');}
+    if(f.id==='auth-form'){const data=Object.fromEntries(new FormData(f));$('auth-status').textContent='';const result=await api(f.dataset.register==='true'?'register':'login',data);user=result.user;accountNameConflict=!!result.nameConflict;aiConfigured=(await api('session')).aiConfigured;enter();if(result.notice)toast(result.notice);}
     if(f.id==='migration-form'){
       $('migration-status').textContent='Đang chuyển hồ sơ…';
       const data=Object.fromEntries(new FormData(f));
-      user=(await api('migrate-profile',data)).user;
+      user=(await api('migrate-profile',data)).user;accountNameConflict=false;
       resetChat();attempt=null;words=[];openStudyCard=null;
       $('migration-dialog').close();
       f.reset();

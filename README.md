@@ -4,7 +4,7 @@ Website học từ vựng tiếng Anh dành cho mọi lứa tuổi, có intro, s
 
 ## Dữ liệu
 
-Tài khoản mới đăng ký bằng tên và mật khẩu trên GitHub Pages lưu hồ sơ, thẻ từ, tiến độ và lịch sử chat theo tài khoản. Tài khoản đó đăng nhập được trên máy khác bằng cùng tên và mật khẩu. Người dùng hồ sơ cũ có thể đăng nhập trên trình duyệt đã tạo hồ sơ, mở **Tài khoản** và chọn **Bật đăng nhập trên máy khác** để chuyển dữ liệu. Bản sao trên máy của hồ sơ cũ được lưu bằng IndexedDB.
+Tài khoản đăng ký bằng tên và mật khẩu trên GitHub Pages lưu hồ sơ, thẻ từ, tiến độ và lịch sử chat theo tài khoản. Hồ sơ cũ tự đồng bộ khi người dùng đăng nhập đúng mật khẩu trên trình duyệt đã tạo hồ sơ. Sau đó, người dùng có thể đăng nhập trên máy khác bằng cùng tên và mật khẩu. Nếu tên đã trùng, chọn tên khác trong mục **Tài khoản**. Bản sao trên máy của hồ sơ cũ được lưu bằng IndexedDB.
 
 Bảng xếp hạng hiển thị 10 hồ sơ mô phỏng giống nhau trên mọi trình duyệt, cùng các hồ sơ đã chọn tham gia trên máy hiện tại. Nghĩa của dấu * bên cạnh hồ sơ được ghi ngắn gọn trong chú thích bảng. Chấm điểm chạy ở phía trình duyệt nên chỉ phù hợp tự học.
 
