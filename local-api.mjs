@@ -12,9 +12,17 @@ const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=()=>Date.now(),lock=fn=>fn(),socialIdentity=()=>null}){
   const day=(offset=0,time=now())=>new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date(time+offset*86400000));
   const passwordHash=async(password,salt)=>{const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:210000,hash:'SHA-256'},key,256)));};
+  function uuid(){
+    if(crypto.randomUUID)return crypto.randomUUID();
+    const bytes=crypto.getRandomValues(new Uint8Array(16));
+    bytes[6]=(bytes[6]&0x0f)|0x40;
+    bytes[8]=(bytes[8]&0x3f)|0x80;
+    const id=hex(bytes);
+    return [id.slice(0,8),id.slice(8,12),id.slice(12,16),id.slice(16,20),id.slice(20)].join('-');
+  }
   async function createProfile(username,name,password,created=now()){
     const salt=hex(crypto.getRandomValues(new Uint8Array(16)));
-    return {id:crypto.randomUUID(),username,name,salt,password:await passwordHash(password,salt),intro:false,guide:0,goal:10,publicRank:false,created};
+    return {id:uuid(),username,name,salt,password:await passwordHash(password,salt),intro:false,guide:0,goal:10,publicRank:false,created};
   }
   async function installTestAccounts(state){
     const profiles=[],created=now();
@@ -57,7 +65,7 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       let found=state.users.find(profile=>profile.socialKey===identity.key);
       if(!found){
         const displayName=(identity.name||'').trim().slice(0,32);
-        found={id:crypto.randomUUID(),username:'',name:displayName.length>=2?displayName:'Học viên',socialKey:identity.key,
+        found={id:uuid(),username:'',name:displayName.length>=2?displayName:'Học viên',socialKey:identity.key,
           socialProvider:identity.provider,intro:false,guide:0,goal:10,publicRank:false,created:now()};
         state.users.push(found);
         await write(state);
@@ -75,7 +83,10 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
         const name=field(b.name,2,32,'Tên hiển thị');
         found=await createProfile(username,name,b.password);
         state.users.push(found);await write(state);
-      }else if(!found||await passwordHash(b.password,found.salt)!==found.password)throw fail('Tên đăng nhập hoặc mật khẩu chưa đúng trên trình duyệt này.',401);
+      }else{
+        if(!found)throw fail('Trình duyệt này chưa có hồ sơ với tên đăng nhập đó.',401);
+        if(await passwordHash(b.password,found.salt)!==found.password)throw fail('Mật khẩu chưa đúng.',401);
+      }
       session.set(found.id);return {user:publicUser(found)};
     }
     if(!user)throw fail('Vui lòng đăng nhập hồ sơ trên trình duyệt này.',401);
@@ -122,7 +133,7 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       const word=field(b.word,1,80,'Từ mới').toLowerCase(),meaning=field(b.meaning,1,200,'Nghĩa'),example=b.example?field(b.example,1,300,'Ví dụ'):'';
       if(deck(state,uid).some(w=>w.word.toLowerCase()===word))throw fail('Từ này đã có trong bộ thẻ của bạn.');
       if(state.cards.filter(c=>c.userId===uid).length>=500)throw fail('Đã đạt giới hạn 500 thẻ cá nhân.');
-      const id=crypto.randomUUID();state.cards.push({id,userId:uid,word,meaning,example,custom:true,pos:'Từ của bạn'});result={id};dirty=true;
+      const id=uuid();state.cards.push({id,userId:uid,word,meaning,example,custom:true,pos:'Từ của bạn'});result={id};dirty=true;
     }else if(route.startsWith('words/')&&verb==='DELETE'){
       const id=route.split('/')[1];if(!state.cards.some(c=>c.id===id&&c.userId===uid))throw fail('Không tìm thấy thẻ cá nhân.',404);
       state.cards=state.cards.filter(c=>!(c.id===id&&c.userId===uid));state.reviews=state.reviews.filter(r=>!(r.wordId===id&&r.userId===uid));result={ok:true};dirty=true;
@@ -136,7 +147,7 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       if(!['review','exercise'].includes(b.kind))throw fail('Loại bài tập không hợp lệ.');let questions;
       if(b.kind==='exercise')questions=shuffle(exercises).slice(0,8).map(q=>({...q,item:q.id}));
       else{const words=deck(state,uid),seen=words.filter(w=>w.seen),due=seen.filter(w=>w.isDue);if(!seen.length)throw fail('Học ít nhất một flashcard trước khi ôn tập.');questions=shuffle(due.length?due:seen).slice(0,10).map(w=>{const options=shuffle([w.meaning,...shuffle([...new Set(words.filter(x=>x.meaning!==w.meaning).map(x=>x.meaning))]).slice(0,3)]);return {id:w.id,item:'review:'+w.id,question:`“${w.word}” có nghĩa là gì?`,options,correct:options.indexOf(w.meaning),explanation:`${w.word}: ${w.meaning}. ${w.example}`};});}
-      const a={id:crypto.randomUUID(),userId:uid,kind:b.kind,questions,position:0,score:0,earned:0,expires:now()+3600000};
+      const a={id:uuid(),userId:uid,kind:b.kind,questions,position:0,score:0,earned:0,expires:now()+3600000};
       state.attempts=state.attempts.filter(a=>a.expires>now()).slice(-49);state.attempts.push(a);result={id:a.id,question:next(a)};dirty=true;
     }else if(route==='answer'){
       const a=state.attempts.find(a=>a.id===b.id&&a.userId===uid&&a.expires>now());if(!a)throw fail('Lượt làm bài đã hết hạn.',404);
@@ -168,8 +179,79 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
 
 export function browserLocalAPI(socialIdentity){
   const prefix='so-tay-ai-pages:'+new URL('.',import.meta.url).pathname;
-  let connection;
-  function database(){return connection??=new Promise((resolve,reject)=>{const r=indexedDB.open(prefix,1);r.onupgradeneeded=()=>r.result.createObjectStore('storage');r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(fail('Không mở được dữ liệu trình duyệt. Hãy cho phép lưu dữ liệu website.'));});}
-  async function transaction(mode,value){const db=await database();return new Promise((resolve,reject)=>{const t=db.transaction('storage',mode),store=t.objectStore('storage'),r=mode==='readonly'?store.get('state'):store.put(value,'state');t.oncomplete=()=>resolve(r.result);t.onabort=t.onerror=()=>reject(fail('Không lưu được dữ liệu. Hãy kiểm tra dung lượng trình duyệt.'));});}
-  return createLocalAPI({socialIdentity,read:()=>transaction('readonly'),write:s=>transaction('readwrite',s),session:{get:()=>sessionStorage.getItem(prefix),set:id=>sessionStorage.setItem(prefix,id),clear:()=>sessionStorage.removeItem(prefix)},lock:fn=>navigator.locks?navigator.locks.request(prefix,fn):fn()});
+  let connection,sessionId,temporaryState;
+  let temporary=false;
+  let loaded=false;
+  let temporarySession=false;
+  function database(){
+    return connection??=new Promise((resolve,reject)=>{
+      if(!globalThis.indexedDB)throw new DOMException('IndexedDB unavailable','NotSupportedError');
+      const request=indexedDB.open(prefix,1);
+      request.onupgradeneeded=()=>request.result.createObjectStore('storage');
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+      request.onblocked=()=>reject(fail('Hãy đóng các tab Sổ tay AI khác rồi tải lại trang.'));
+    });
+  }
+  async function transaction(mode,value){
+    const db=await database();
+    return new Promise((resolve,reject)=>{
+      const transaction=db.transaction('storage',mode);
+      const store=transaction.objectStore('storage');
+      const request=mode==='readonly'?store.get('state'):store.put(value,'state');
+      transaction.oncomplete=()=>resolve(request.result);
+      transaction.onabort=()=>reject(transaction.error||request.error);
+    });
+  }
+  const api=createLocalAPI({
+    socialIdentity,
+    async read(){
+      if(temporary)return temporaryState?JSON.parse(temporaryState):undefined;
+      try{
+        const state=await transaction('readonly');
+        loaded=true;
+        return state;
+      }catch(error){
+        if(!loaded&&['SecurityError','NotSupportedError','InvalidStateError','UnknownError'].includes(error?.name)){
+          temporary=true;
+          return undefined;
+        }
+        if(error?.status)throw error;
+        throw fail('Không mở được dữ liệu. Hãy cho phép trình duyệt lưu dữ liệu trang web rồi thử lại.');
+      }
+    },
+    async write(state){
+      if(temporary){
+        temporaryState=JSON.stringify(state);
+        return;
+      }
+      try{await transaction('readwrite',state);}
+      catch{throw fail('Không lưu được dữ liệu. Hãy kiểm tra dung lượng trình duyệt.');}
+    },
+    session:{
+      get(){
+        if(!temporarySession){
+          try{return sessionStorage.getItem(prefix);}
+          catch{temporarySession=true;}
+        }
+        return sessionId;
+      },
+      set(id){
+        sessionId=id;
+        if(!temporarySession){
+          try{sessionStorage.setItem(prefix,id);}
+          catch{temporarySession=true;}
+        }
+      },
+      clear(){
+        sessionId=null;
+        if(!temporarySession){
+          try{sessionStorage.removeItem(prefix);}
+          catch{temporarySession=true;}
+        }
+      }
+    },
+    lock:fn=>navigator.locks&&!temporary?navigator.locks.request(prefix,fn):fn()
+  });
+  return {...api,get temporary(){return temporary;}};
 }

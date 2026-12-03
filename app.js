@@ -34,11 +34,14 @@
   function showAuth(register=false){
     showScreen('auth-screen');
     const local=!!window.studyLocal;
+    const temporary=window.studyLocal?.temporary;
     const socialControls=socialAuth?`<div class="auth-social">${socialAuth.providers.map(provider=>
       `<button class="button full" data-social-provider="${provider}" type="button" disabled>Tiếp tục với ${socialLabels[provider]}</button>`).join('')}
-      <p id="social-status" class="form-status" role="status"></p></div>`:'';
-    const storageSummary=local?'Hồ sơ lưu trên trình duyệt này':'Tiến độ được lưu theo tài khoản';
-    const storageDetail=local?'Hồ sơ, flashcard và tiến độ chỉ nằm trong trình duyệt này, không tự đồng bộ sang thiết bị khác. Xóa dữ liệu website sẽ xóa hồ sơ. Mật khẩu hồ sơ không thay thế bảo mật tài khoản trực tuyến.':'Hồ sơ, flashcard và lịch ôn được lưu trên máy chủ website để bạn tiếp tục học khi đăng nhập lại.';
+      <p class="auth-mode-note">Dùng cùng tài khoản khi đổi trình duyệt. Tiến độ lưu riêng trên từng trình duyệt.</p>
+      <p id="social-status" class="form-status" role="status"></p>
+      <button type="button" class="text-link" data-action="retry-social" hidden>Tải lại trang</button></div>`:'';
+    const storageSummary=temporary?'Lưu trữ tạm trong phiên này':local?'Tiến độ lưu trên trình duyệt này':'Tiến độ được lưu theo tài khoản';
+    const storageDetail=temporary?'Tiến độ trong phiên này sẽ mất khi tải lại hoặc đóng trang.':'Flashcard, tiến độ và lịch ôn được lưu trên '+(local?'trình duyệt này. Xóa dữ liệu website sẽ xóa hồ sơ trên trình duyệt.':'máy chủ website theo tài khoản.');
     $('auth-screen').innerHTML=`<div class="auth-layout">
       <div class="auth-art">
         <div class="auth-brand-row">${brand}<span class="auth-edition">MỌI LỨA TUỔI</span></div>
@@ -55,16 +58,18 @@
         <p class="eyebrow">${register?'MỘT KHỞI ĐẦU DÀNH RIÊNG CHO BẠN':'CHÀO MỪNG BẠN TRỞ LẠI'}</p>
         <h2>${register?'Bắt đầu điều mới.':'Tiếp tục hành trình.'}</h2>
         <p class="auth-subtitle">${register?'Tạo hồ sơ và bắt đầu từ một từ mới hôm nay.':'Một chút tập trung hôm nay, thêm tự tin ngày mai.'}</p>
+        ${socialControls}
+        ${temporary?'<p class="form-status" role="status">Không mở được bộ nhớ trình duyệt. Tiến độ phiên này sẽ mất khi tải lại.</p>':''}
         <div class="auth-tabs" role="tablist" aria-label="Chọn đăng nhập hoặc đăng ký"><button type="button" role="tab" aria-selected="${!register}" data-action="login-tab">Đăng nhập</button><button type="button" role="tab" aria-selected="${register}" data-action="register-tab">Tạo tài khoản</button></div>
         <form id="auth-form" data-register="${register}">
+          ${local?'<p class="auth-mode-note">Tên đăng nhập và mật khẩu chỉ dùng trên trình duyệt này.</p>':''}
           ${register?'<label for="auth-name">Tên hiển thị</label><div class="auth-input-wrap">'+icon('user')+'<input id="auth-name" name="name" autocomplete="nickname" required minlength="2" maxlength="32" placeholder="Bạn muốn được gọi là gì?"></div>':''}
           <label for="auth-username">Tên đăng nhập</label><div class="auth-input-wrap">${icon('user')}<input id="auth-username" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required minlength="3" maxlength="30" placeholder="Ví dụ: minh.anh11"></div>
           <label for="auth-password">Mật khẩu</label><div class="auth-input-wrap password-wrap">${icon('shield')}<input id="auth-password" type="password" name="password" autocomplete="${register?'new-password':'current-password'}" required minlength="8" maxlength="128" placeholder="Tối thiểu 8 ký tự"><button type="button" class="password-toggle" data-action="toggle-password" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></div>
-          ${register?'<label class="check-label auth-consent"><input type="checkbox" required><span>'+ (local?'Tôi hiểu hồ sơ và tiến độ được lưu trên trình duyệt này.':'Tôi hiểu tiến độ học được lưu theo tài khoản.')+'</span></label>':''}
+          ${register?'<label class="check-label auth-consent"><input type="checkbox" required><span>Tôi hiểu '+(temporary?'tiến độ sẽ mất khi tải lại trang.':local?'hồ sơ và tiến độ được lưu trên trình duyệt này.':'tiến độ học được lưu theo tài khoản.')+'</span></label>':''}
           <p class="form-status" id="auth-status" role="status"></p>
           <button class="button primary full auth-submit" type="submit"><span>${register?'Tạo tài khoản của tôi':'Vào không gian học'}</span>${icon('arrow')}</button>
         </form>
-        ${socialControls}
         <p class="auth-note"><a class="text-link" href="xep-hang-mau.html">Xem bảng xếp hạng mẫu ↗</a></p>
         <details class="auth-storage"><summary>${icon('shield')}<span>${storageSummary}</span><span class="storage-plus" aria-hidden="true">＋</span></summary><p>${storageDetail} ${local?'Bảng xếp hạng chỉ gồm các hồ sơ trên cùng trình duyệt.':'Bạn tự chọn có hiển thị trên bảng xếp hạng hay không.'}</p><p>Hãy ghi nhớ tên đăng nhập và mật khẩu của bạn.</p></details>
       </div><p class="auth-panel-footer">HỌC CHỦ ĐỘNG <span>✦</span> TIẾN BỘ MỖI NGÀY</p></div>
@@ -72,9 +77,11 @@
     if(socialAuth){
       const panel=$('auth-screen').querySelector('.auth-social');
       socialAuth.prepare().then(()=>{
-        if(panel.isConnected)panel.querySelectorAll('button').forEach(button=>button.disabled=false);
+        if(panel.isConnected)panel.querySelectorAll('[data-social-provider]').forEach(button=>button.disabled=false);
       }).catch(()=>{
-        if(panel.isConnected)panel.querySelector('[role="status"]').textContent='Chưa tải được đăng nhập Google/Facebook.';
+        if(!panel.isConnected)return;
+        panel.querySelector('[role="status"]').textContent='Chưa tải được dịch vụ đăng nhập. Kiểm tra kết nối rồi tải lại trang.';
+        panel.querySelector('[data-action="retry-social"]').hidden=false;
       });
     }
   }
@@ -354,6 +361,7 @@
     if(event.target.closest('#mobile-more a'))$('mobile-more').close();
     const b=event.target.closest('button,[data-route]');if(!b||b.disabled)return;
     try{
+      if(b.dataset.action==='retry-social'){location.reload();return;}
       if(b.dataset.socialProvider){
         if(authBusy)return;
         authBusy=true;
@@ -549,5 +557,5 @@
   mobileNavigation.addEventListener('change',()=>{if(!mobileNavigation.matches)$('mobile-more').close();});
   window.addEventListener('hashchange',renderRoute);
   document.querySelectorAll('[data-icon]').forEach(el=>el.innerHTML=icon(el.dataset.icon));
-  (async()=>{try{if(location.protocol==='file:')throw new Error('Hãy chạy MO-WEB.cmd trong thư mục dự án, rồi mở http://127.0.0.1:4317. Tài khoản cần máy chủ để hoạt động.');const session=await api('session');user=session.user;aiConfigured=session.aiConfigured;enter();}catch(e){$('boot').innerHTML=`<img class="brand-mark" src="book.png" alt=""><p class="error-card">${esc(e.message)}</p><button class="button" id="reload-app">Thử lại</button>`;$('reload-app').addEventListener('click',()=>location.reload());}})();
+  (async()=>{try{if(location.protocol==='file:')throw new Error('Hãy chạy MO-WEB.cmd trong thư mục dự án, rồi mở http://127.0.0.1:4317. Tài khoản cần máy chủ để hoạt động.');const session=await api('session');if(window.studyLocal?.temporary)$('app-storage-note').textContent='Phiên tạm thời · Tiến độ sẽ mất khi tải lại';user=session.user;aiConfigured=session.aiConfigured;enter();}catch(e){$('boot').innerHTML=`<img class="brand-mark" src="book.png" alt=""><p class="error-card">${esc(e.message)}</p><button class="button" id="reload-app">Thử lại</button>`;$('reload-app').addEventListener('click',()=>location.reload());}})();
 })();

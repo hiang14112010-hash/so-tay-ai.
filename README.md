@@ -30,7 +30,7 @@ Các font đi kèm có giấy phép trong OFL.txt.
 
 ## Đăng nhập Google và Facebook
 
-Hồ sơ Google và Facebook được xác thực bằng Firebase Authentication. Flashcard, bài tập và lịch sử chat vẫn lưu theo hồ sơ trong trình duyệt; thêm phương thức đăng nhập không đồng bộ dữ liệu giữa thiết bị.
+Google và Facebook được xác thực bằng Firebase Authentication. Người học có thể dùng cùng tài khoản Google trên các trình duyệt có hỗ trợ cửa sổ đăng nhập. Tên đăng nhập và mật khẩu cục bộ chỉ dùng trên trình duyệt đã tạo hồ sơ. Flashcard, bài tập và lịch sử chat vẫn lưu trong trình duyệt. Nếu trình duyệt chặn IndexedDB, ứng dụng báo khi chuyển sang phiên tạm thời.
 
 1. Tạo dự án Firebase, thêm một Web App rồi bật **Authentication**. Thêm `hiang14112010-hash.github.io` vào **Authentication → Settings → Authorized domains**.
 2. Bật **Google** trong **Sign-in method**. Để bật **Facebook**, tạo App trong Meta for Developers, nhập App ID và App Secret vào Firebase Authentication, rồi thêm URL callback mà Firebase cung cấp vào phần **Valid OAuth Redirect URIs** trong Meta. Đưa app Meta về trạng thái cho phép người dùng công khai đăng nhập.

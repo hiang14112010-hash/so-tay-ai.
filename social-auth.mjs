@@ -1,7 +1,10 @@
 import { firebaseConfig, enabledProviders } from './social-auth-config.mjs?v=2';
 
-const sdkURL = 'https://www.gstatic.com/firebasejs/13.4.0/';
+const sdkVersion = '13.4.0';
+const sdkURL = 'https://www.gstatic.com/firebasejs/' + sdkVersion + '/';
+const backupSDK = 'https://cdn.jsdelivr.net/npm/firebase@' + sdkVersion + '/';
 const allowedProviders = ['google', 'facebook'];
+const loadSDK = (app, auth) => Promise.all([import(app), import(auth)]);
 
 export function browserSocialAuth() {
   if (!firebaseConfig?.projectId || !firebaseConfig?.appId || !firebaseConfig?.authDomain || !firebaseConfig?.apiKey) return null;
@@ -16,17 +19,16 @@ export function browserSocialAuth() {
     providers,
 
     prepare() {
-      return preparing ??= Promise.all([
-        import(sdkURL + 'firebase-app.js'),
-        import(sdkURL + 'firebase-auth.js')
-      ]).then(([{ initializeApp }, authSDK]) => {
-        sdk = authSDK;
-        const app = initializeApp(firebaseConfig, 'so-tay-ai');
-        auth = sdk.initializeAuth(app, {
-          persistence: sdk.inMemoryPersistence,
-          popupRedirectResolver: sdk.browserPopupRedirectResolver
+      return preparing ??= loadSDK(sdkURL + 'firebase-app.js', sdkURL + 'firebase-auth.js')
+        .catch(() => loadSDK(backupSDK + 'app/+esm', backupSDK + 'auth/+esm'))
+        .then(([{ initializeApp }, authSDK]) => {
+          sdk = authSDK;
+          const app = initializeApp(firebaseConfig, 'so-tay-ai');
+          auth = sdk.initializeAuth(app, {
+            persistence: sdk.inMemoryPersistence,
+            popupRedirectResolver: sdk.browserPopupRedirectResolver
+          });
         });
-      });
     },
 
     async signIn(provider) {
@@ -41,6 +43,9 @@ export function browserSocialAuth() {
         const messages = {
           'auth/popup-blocked': 'Trình duyệt đã chặn cửa sổ đăng nhập. Hãy cho phép cửa sổ bật lên rồi thử lại.',
           'auth/popup-closed-by-user': 'Cửa sổ đăng nhập đã đóng. Bạn có thể thử lại.',
+          'auth/web-storage-unsupported': 'Trình duyệt đang chặn bộ nhớ cần cho Google. Hãy mở web trực tiếp trong trình duyệt và cho phép lưu dữ liệu trang web.',
+          'auth/operation-not-supported-in-this-environment': 'Hãy mở Sổ tay AI trực tiếp trong trình duyệt bằng HTTPS rồi thử lại.',
+          'auth/network-request-failed': 'Chưa kết nối được với dịch vụ đăng nhập. Kiểm tra mạng rồi thử lại.',
           'auth/account-exists-with-different-credential': 'Email này đã đăng ký bằng một phương thức khác. Hãy dùng phương thức đó.',
           'auth/unauthorized-domain': 'Tên miền Sổ tay AI chưa được phép đăng nhập trong Firebase.',
           'auth/operation-not-allowed': 'Phương thức đăng nhập này chưa được bật trong Firebase.'
