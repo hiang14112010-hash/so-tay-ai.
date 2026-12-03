@@ -517,10 +517,3 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 .auth-mode-note{margin:0;color:var(--muted);font-size:12px}
 .auth-social+.auth-tabs{margin-top:14px}
 #auth-form .auth-mode-note{margin:-8px 0 10px}
-
-.leaderboard-table caption{
-  padding:0 8px 6px;
-  text-align:left;
-  color:var(--muted);
-  font-size:12px;
-}
