@@ -6,7 +6,7 @@ Website học từ vựng tiếng Anh dành cho mọi lứa tuổi, có intro, s
 
 Tài khoản đăng ký bằng tên và mật khẩu trên GitHub Pages lưu hồ sơ, thẻ từ, tiến độ và lịch sử chat theo tài khoản. Hồ sơ cũ tự đồng bộ khi người dùng đăng nhập đúng mật khẩu trên trình duyệt đã tạo hồ sơ. Sau đó, người dùng có thể đăng nhập trên máy khác bằng cùng tên và mật khẩu. Nếu tên đã trùng, chọn tên khác trong mục **Tài khoản**. Bản sao trên máy của hồ sơ cũ được lưu bằng IndexedDB.
 
-Bảng xếp hạng trên trình duyệt hiển thị những hồ sơ thật có điểm và đã chọn tham gia. Bảng của tài khoản trực tuyến hiển thị điểm của chính tài khoản đó khi người dùng chọn tham gia.
+Bảng xếp hạng trên trình duyệt hiển thị những hồ sơ thật có điểm và đã chọn tham gia. Bảng của tài khoản trực tuyến hiển thị điểm của chính tài khoản đó khi người dùng chọn tham gia. Cả hai bảng có 10 hồ sơ minh họa, được đánh dấu * và giải thích ở cuối bảng.
 
 Trang `tao-tai-khoan-kiem-thu.html` tạo các hồ sơ đăng nhập thử trong trình duyệt hiện tại. Trang `xep-hang-mau.html` cho xem bảng mẫu và biểu đồ 7 ngày mà không cần đăng nhập.
 
