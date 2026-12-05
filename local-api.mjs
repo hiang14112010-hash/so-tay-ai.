@@ -1,12 +1,22 @@
 import {exercises} from './learning-data.mjs?v=2';
 import {vocabularyOn} from './daily-vocabulary.mjs?v=1';
+import {practiceChoices,practiceShort,practiceTrueFalse,readingPassages} from './practice-data.mjs?v=1';
 import {addTestProgress,sampleRanking,testNames,testPassword} from './test-accounts.mjs?v=3';
 
 const fresh=()=>({users:[],cards:[],reviews:[],awards:[],attempts:[],conversations:[]});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const field=(v,min,max,label)=>{if(typeof v!=='string'||v.trim().length<min||v.trim().length>max)throw fail(`${label} cần từ ${min} đến ${max} ký tự.`);return v.trim();};
 const publicUser=({id,username,name,intro,guide,goal,publicRank,socialProvider,testSlot,online})=>({id,username,name,intro,guide,goal,publicRank,...(socialProvider?{socialProvider}:{}),...(testSlot?{testAccount:true}:{}),...(online?{online:true}:{})});
-const shuffle=list=>[...list].sort(()=>Math.random()-.5);
+function shuffle(list){
+  const shuffled=[...list];
+  for(let i=shuffled.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]];
+  }
+  return shuffled;
+}
+const banks={exercise:[...exercises,...practiceChoices],short:practiceShort,'true-false':practiceTrueFalse};
+const normalizeAnswer=text=>text.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").trim().replace(/[.!?]+$/,'').trim().replace(/\s+/g,' ');
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'});
 
@@ -63,7 +73,12 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
   }
   function mark(state,uid,id,remembered){let r=state.reviews.find(x=>x.userId===uid&&x.wordId===id);if(!r){r={userId:uid,wordId:id,level:0};state.reviews.push(r);}r.level=remembered?Math.min(4,r.level+1):0;r.due=day(remembered?[0,1,3,7,14][r.level]:0);return r;}
   function award(state,uid,item){if(state.awards.some(a=>a.userId===uid&&a.item===item&&a.day===day()))return 0;state.awards.push({userId:uid,item,day:day(),xp:10});return 10;}
-  function next(a){const q=a.questions[a.position];if(!q)return null;const {correct,explanation,item,...safe}=q;return {...safe,index:a.position+1,total:a.questions.length};}
+  function next(a){
+    const question=a.questions[a.position];
+    if(!question)return null;
+    const {correct,acceptedAnswers,explanation,item,...safe}=question;
+    return {...safe,index:a.position+1,total:a.questions.length,...(a.passage?{passage:a.passage}:{})};
+  }
   let queue=Promise.resolve();
   async function execute(path,data,method){
     const state=await read()||fresh(),b=data||{};
@@ -166,9 +181,16 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       const {words,dailyWord}=deck(state,uid);
       return {dailyWord,resume:words.some(word=>word.id===url.searchParams.get('resume')),xp:awards.reduce((n,a)=>n+a.xp,0),today:awards.filter(a=>a.day===day()).length,streak,learned:words.filter(w=>w.seen).length,due:words.filter(w=>w.isDue).length,week:Array.from({length:7},(_,i)=>({day:day(i-6),xp:awards.filter(a=>a.day===day(i-6)).reduce((n,a)=>n+a.xp,0)}))};
     }else if(route==='quiz'){
-      if(!['review','exercise'].includes(b.kind))throw fail('Loại bài tập không hợp lệ.');let questions;
-      if(b.kind==='exercise')questions=shuffle(exercises).slice(0,8).map(q=>({...q,item:q.id}));
-      else{
+      if(!['review','exercise','short','true-false','reading'].includes(b.kind))throw fail('Loại bài tập không hợp lệ.');
+      let questions,passage;
+      if(b.kind==='reading'){
+        const last=[...state.attempts].reverse().find(attempt=>attempt.userId===uid&&attempt.kind==='reading');
+        const [selection]=shuffle(readingPassages.filter(reading=>reading.passage.id!==last?.passage?.id));
+        passage=selection.passage;
+        questions=selection.questions.map(question=>({...question,item:question.id}));
+      }else if(b.kind!=='review'){
+        questions=shuffle(banks[b.kind]).slice(0,8).map(question=>({...question,item:question.id}));
+      }else{
         const {words}=deck(state,uid),seen=words.filter(w=>w.seen),due=seen.filter(w=>w.isDue);
         if(!seen.length)throw fail('Học ít nhất một flashcard trước khi ôn tập.');
         const meanings=shuffle([...new Set(words.map(word=>word.meaning))]);
@@ -179,15 +201,26 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
           return {id:word.id,item:'review:'+word.id,question:`“${word.word}” có nghĩa là gì?`,options,correct:options.indexOf(word.meaning),explanation:`${word.word}: ${word.meaning}. ${word.example||word.gloss||''}`.trim()};
         });
       }
-      const a={id:uuid(),userId:uid,kind:b.kind,questions,position:0,score:0,earned:0,expires:now()+3600000};
+      const a={id:uuid(),userId:uid,kind:b.kind,questions,position:0,score:0,earned:0,expires:now()+3600000,...(passage?{passage}:{})};
       state.attempts=state.attempts.filter(a=>a.expires>now()).slice(-49);state.attempts.push(a);result={id:a.id,question:next(a)};dirty=true;
     }else if(route==='answer'){
       const a=state.attempts.find(a=>a.id===b.id&&a.userId===uid&&a.expires>now());if(!a)throw fail('Lượt làm bài đã hết hạn.',404);
       const q=a.questions[a.position];if(!q||b.index!==a.position+1)throw fail('Câu này đã được chấm. Hãy chuyển sang câu tiếp theo.',409);
-      if(!Number.isInteger(b.answer)||b.answer<0||b.answer>=q.options.length)throw fail('Hãy chọn một đáp án.');
-      const correct=b.answer===q.correct,xp=correct?award(state,uid,q.item):0;
+      let correct,answerDetails;
+      if(q.type==='short'){
+        if(typeof b.answer!=='string'||b.answer.length>100)throw fail('Nhập câu trả lời từ 1 đến 100 ký tự.');
+        const normalized=normalizeAnswer(b.answer);
+        if(!normalized)throw fail('Nhập câu trả lời từ 1 đến 100 ký tự.');
+        correct=q.acceptedAnswers.some(answer=>normalizeAnswer(answer)===normalized);
+        answerDetails={expectedAnswer:q.acceptedAnswers[0]};
+      }else{
+        if(!Number.isInteger(b.answer)||b.answer<0||b.answer>=q.options.length)throw fail('Hãy chọn một đáp án.');
+        correct=b.answer===q.correct;
+        answerDetails={correctIndex:q.correct};
+      }
+      const xp=correct?award(state,uid,q.item):0;
       if(a.kind==='review')mark(state,uid,q.id,correct);a.position++;a.score+=Number(correct);a.earned+=xp;
-      result={correct,correctIndex:q.correct,explanation:q.explanation,xp,score:a.score,earned:a.earned,total:a.questions.length,next:next(a)};dirty=true;
+      result={correct,...answerDetails,explanation:q.explanation,xp,score:a.score,earned:a.earned,total:a.questions.length,next:next(a)};dirty=true;
     }else if(route==='leaderboard'){
       const period=url.searchParams.get('period')==='all'?'all':'week',since=period==='all'?'0000-00-00':day(-6);
       const localRows=state.users.filter(u=>u.publicRank&&!u.testSlot).map(u=>({

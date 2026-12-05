@@ -520,3 +520,19 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 
 .word-pages{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
 @media(max-width:400px){.deck-toolbar .segmented button{padding-inline:8px}}
+
+.practice-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.practice-mode{display:flex;flex-direction:column;align-items:flex-start;gap:10px}
+.practice-mode-top{width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px}
+.practice-mode h2,.practice-mode p{margin:0}
+.practice-mode p{flex:1;color:var(--muted)}
+.practice-mode .button{margin-top:6px}
+.quiz-grade{margin-top:22px}
+.true-false-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+.true-false-options .quiz-option{justify-content:center}
+.quiz-wrap-reading{max-width:990px}
+.reading-layout{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:start}
+.reading-passage h2{margin:0 0 12px}
+.reading-passage p{margin:0 0 12px;line-height:1.7}
+.reading-passage p:last-child{margin-bottom:0}
+@media(max-width:700px){.reading-layout,.practice-grid{grid-template-columns:1fr}}
