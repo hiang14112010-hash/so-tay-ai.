@@ -160,10 +160,6 @@ font-weight:400;line-height:1;color:#f5ffe4cc;text-shadow:0 0 16px #deffd967;tra
   .intro-orbit .orb::after{font-size:87px}
 }
 
-.ai-setup p{margin:0 0 12px}
-.ai-setup p:last-child{margin:10px 0 0}
-.ai-setup p:last-child:empty{display:none}
-.ai-setup progress{width:100%;margin-top:14px;accent-color:var(--forest)}
 .chat-log .message{white-space:pre-wrap;overflow-wrap:anywhere}
 .chat-layout.with-history{
   display:grid;
@@ -212,14 +208,7 @@ font-weight:400;line-height:1;color:#f5ffe4cc;text-shadow:0 0 16px #deffd967;tra
   .chat-history{margin-top:0}
   #chat-history-list{max-height:118px}
 }
-.ai-setup label{display:block;font-weight:700;margin:0 0 6px}
-.ai-model-row{gap:8px;margin:0 0 8px}
-.ai-model-row select{width:auto;max-width:100%;margin:0;padding:7px 10px}
-.ai-model-row .button{white-space:nowrap}
 
-.ai-setup #ai-cloud-info{margin:3px 0 8px}
-.ai-local-options summary{cursor:pointer;font-weight:600}
-.ai-local-options[open] summary{margin-bottom:10px}
 
 .agen-pet-sprite{
   aspect-ratio:4 / 5;
@@ -346,22 +335,8 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 .ai-welcome h1{font:700 clamp(27px,4vw,38px)/1.14 var(--serif);margin:0 0 4px}
 .ai-welcome p{margin:0;color:#596a57}
 .ai-welcome .agen-pet-perch{width:62px;margin:0 0 0 6px;flex:none}
-#ai-setup.ai-setup{
-  background:#f0f3e8;
-  border-color:#dde6d4;
-  color:#4d634c;
-  display:flex;
-  align-items:baseline;
-  gap:4px 9px;
-  flex-wrap:wrap;
-  padding:10px 13px;
-}
-#ai-setup #ai-cloud-info{margin:0;color:#536751}
-#ai-setup .ai-local-options{margin-left:auto}
-#ai-setup .ai-local-options[open]{flex-basis:100%}
 .chat-panel .ai-prompts{margin:14px 0}
 .chat-panel #chat-log:empty{display:none}
-.chat-search small{color:#596a57}
 
 @media(max-width:820px){
   .chat-layout.with-history{grid-template-areas:"welcome" "history" "conversation";row-gap:10px}
@@ -424,7 +399,6 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
     padding:6px 0 4px;
   }
   #chat-status:empty{display:none}
-  .chat-dock .chat-search{margin-bottom:5px}
   #chat-input{font-size:16px}
 }
 
@@ -536,3 +510,50 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 .reading-passage p{margin:0 0 12px;line-height:1.7}
 .reading-passage p:last-child{margin-bottom:0}
 @media(max-width:700px){.reading-layout,.practice-grid{grid-template-columns:1fr}}
+
+.ai-intro{
+  width:min(100%,650px);
+  margin:clamp(12px,6vh,58px) auto 0;
+  padding:clamp(22px,5vw,54px);
+  text-align:center;
+  background:radial-gradient(ellipse at 50% 13%,#e9f3df 0%,#fffef9 69%);
+}
+.ai-intro-stage{display:flex;align-items:center;justify-content:center;gap:24px;color:#6f9761}
+.ai-intro-stage .agen-pet-perch{width:clamp(78px,16vw,120px);margin:0 0 12px}
+.ai-intro-spark{width:20px;opacity:.64}
+.ai-intro-spark:last-child{align-self:flex-start;margin-top:25px;width:15px}
+#agen-pet[data-mood="greeting"]{background-position:50% 0;animation:agen-pet-cheer .75s ease-in-out 3}
+@media(prefers-reduced-motion:reduce){#agen-pet[data-mood="greeting"]{animation:none}}
+.ai-intro h1{font:700 clamp(27px,5.5vw,40px)/1.15 var(--serif);margin:6px 0 18px}
+.ai-intro-speech{
+  display:grid;
+  max-width:430px;
+  margin:0 auto 21px;
+  padding:14px 17px;
+  border:1px solid #dce8d4;
+  border-radius:16px;
+  background:#fffefa;
+  color:#374d33;
+  font-size:clamp(14px,2.6vw,16px);
+  line-height:1.65;
+}
+.ai-intro-speech>span{grid-area:1/1}
+.ai-intro-accessible{opacity:0;pointer-events:none}
+
+.chat-tools{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;margin-bottom:7px}
+.chat-tools #ai-model{
+  width:auto;
+  max-width:100%;
+  margin:0;
+  padding:7px 8px;
+  min-height:34px;
+  font-size:12px;
+  border-radius:9px;
+}
+.chat-tools .chat-search{margin:0;align-items:center;font-size:12px}
+.chat-model-details{margin:0 0 8px;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:#f0f3e8;font-size:12px}
+.chat-model-details p{margin:0 0 6px}
+.chat-model-details p:last-child{margin:6px 0 0}
+.chat-model-details p:empty{display:none}
+.chat-model-details progress{width:100%;margin:8px 0 0}
+@media(max-width:400px){.chat-tools #ai-model,.chat-tools .chat-search{font-size:11px}}

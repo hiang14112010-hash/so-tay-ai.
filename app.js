@@ -20,6 +20,7 @@
     ['exercises','Luyện tập','exercise'],['ai','Agen AI','spark']
   ];
   let chatThreads=[],chatSelection,chatJob=null,deletingChat=false;
+  const aiIntroSeen=new Set();
   const canChat=()=>!chatJob&&!deletingChat&&(localTutor?localTutor.ready&&!localTutor.busy:aiConfigured);
   function resetChat(){
     chat=[];chatDraft='';chatThreads=[];chatSelection=undefined;chatJob=null;deletingChat=false;
@@ -161,10 +162,11 @@
   }
   async function renderRoute(){if(!user||screen!=='app-shell')return;const version=++routeVersion;translationController?.abort();currentRoute=location.hash.slice(1)||'home';if(![...nav.map(x=>x[0]),'account'].includes(currentRoute))currentRoute='home';$('route-label').textContent=nav.find(x=>x[0]===currentRoute)?.[1]||'Tài khoản';document.title=$('route-label').textContent+' · Sổ tay AI';renderNavigation();
     const main=$('main-content');
+    const showGreeting=currentRoute==='ai'&&!hasSeenAIIntro();
     main.inert=true;
     main.setAttribute('aria-busy','true');
     const loading=setTimeout(()=>{if(version===routeVersion&&screen==='app-shell')main.innerHTML='<div class="loading" role="status">Đang mở trang…</div>';},170);
-    try{let html='';if(currentRoute==='home'){const stats=await api('dashboard?resume='+encodeURIComponent(getStudyCard()||''));html=home(stats);}else if(currentRoute==='tools')html=toolsPage();else if(currentRoute==='exercises')html=exercisePage();else if(currentRoute==='flashcards'||currentRoute==='review'){words=(await api('words')).words;html=currentRoute==='flashcards'?flashPage():reviewPage();}else if(currentRoute==='translate')html=translationPage();else if(currentRoute==='leaderboard')html=rankPage(await api('leaderboard?period='+rankPeriod));else if(currentRoute==='ai'){
+    try{let html='';if(currentRoute==='home'){const stats=await api('dashboard?resume='+encodeURIComponent(getStudyCard()||''));html=home(stats);}else if(currentRoute==='tools')html=toolsPage();else if(currentRoute==='exercises')html=exercisePage();else if(currentRoute==='flashcards'||currentRoute==='review'){words=(await api('words')).words;html=currentRoute==='flashcards'?flashPage():reviewPage();}else if(currentRoute==='translate')html=translationPage();else if(currentRoute==='leaderboard')html=rankPage(await api('leaderboard?period='+rankPeriod));else if(showGreeting)html=aiIntroPage();else if(currentRoute==='ai'){
       if(localTutor){
         const {conversations}=await api('conversations');
         if(version!==routeVersion||screen!=='app-shell')return;
@@ -175,7 +177,7 @@
         }
       }
       html=aiPage();
-    }else html=accountPage();if(version!==routeVersion||screen!=='app-shell')return;$('main-content').innerHTML=html;window.studyMotion?.enterRoute($('main-content'));if(currentRoute==='tools')updatePrompt();if(currentRoute==='flashcards'){restoreStudyCard();renderFlash();}if(currentRoute==='ai'){
+    }else html=accountPage();if(version!==routeVersion||screen!=='app-shell')return;$('main-content').innerHTML=html;window.studyMotion?.enterRoute($('main-content'));if(currentRoute==='tools')updatePrompt();if(currentRoute==='flashcards'){restoreStudyCard();renderFlash();}if(showGreeting)animateAIIntro();else if(currentRoute==='ai'){
       $('chat-input').value=chatDraft;
       chatDraft='';
       syncTutor();
@@ -253,27 +255,58 @@
   }
   function translationPage(){return heading('Hiểu nghĩa. Nắm ngữ cảnh.','Dịch hai chiều Anh – Việt, rồi đối chiếu cách dùng của từ.')+`<form id="translate-form"><div class="two-columns equal"><section class="card translation-card"><div class="translation-header"><label for="translation-direction" class="muted">Ngôn ngữ gốc</label><select id="translation-direction" name="direction"><option value="en-vi">Tiếng Anh → Tiếng Việt</option><option value="vi-en">Tiếng Việt → Tiếng Anh</option></select></div><textarea id="translation-source" name="source" rows="7" maxlength="600" required aria-label="Nội dung cần dịch" placeholder="Ví dụ: Small steps lead to meaningful progress."></textarea><div class="translation-foot"><span id="translation-count">0 / 600 ký tự</span><button class="button primary small" type="submit">Dịch văn bản ${icon('arrow')}</button></div></section><section class="card translation-card translation-output"><div class="translation-header"><strong>Bản dịch</strong><span class="pill green">Đọc để hiểu</span></div><textarea id="translation-result" rows="7" readonly aria-label="Bản dịch" placeholder="Bản dịch sẽ xuất hiện ở đây…"></textarea><div class="translation-foot"><span id="translation-provider">Anh ↔ Việt</span><button class="button small" type="button" data-action="copy-translation" id="copy-translation" disabled>${icon('copy')} Sao chép</button></div></section></div><p id="translation-status" role="status" class="form-status"></p><p class="privacy-note">Khi bấm Dịch, nội dung được gửi tới Google; nếu dịch vụ không phản hồi, website thử MyMemory. Tránh gửi thông tin cá nhân. Bản dịch tự động cần được kiểm tra theo ngữ cảnh.</p><a class="text-link" href="https://www.oxfordlearnersdictionaries.com/" target="_blank" rel="noopener noreferrer">Đối chiếu từ với Oxford Learner’s Dictionaries ↗</a></form>`;}
   function rankPage(data){const hasSamples=data.rows.some(row=>row.testAccount);return heading('Xếp hạng.','',`<span class="pill green">${data.myRank?'Hạng của bạn: #'+data.myRank:'Học theo nhịp của mình'}</span>`)+`<div class="two-columns"><section class="card"><div class="section-heading"><h2>Bảng xếp hạng</h2><div class="segmented"><button data-rank-period="week" aria-pressed="${rankPeriod==='week'}">7 ngày</button><button data-rank-period="all" aria-pressed="${rankPeriod==='all'}">Tất cả</button></div></div>${data.rows.length?`<table class="leaderboard-table" ${hasSamples?'aria-describedby="rank-example-note"':''}><thead><tr><th>HẠNG</th><th>NGƯỜI HỌC</th><th>XP</th></tr></thead><tbody>${data.rows.map(r=>`<tr class="${r.me?'me':''}"><td class="rank-number">${r.rank<=3?'✧ ':''}${r.rank}</td><td><span class="rank-avatar">${esc(r.name.slice(0,2).toUpperCase())}</span>${esc(r.name)}${r.testAccount?'<sup> *</sup>':''} ${r.me?'<span class="pill green">Bạn</span>':''}</td><td><strong>${r.xp}</strong></td></tr>`).join('')}</tbody></table>${hasSamples?'<p class="privacy-note" id="rank-example-note">* Dữ liệu mô phỏng</p>':''}`:'<div class="empty-state"><h2>Chưa có thứ hạng.</h2><p>Người học tham gia và có điểm sẽ xuất hiện ở đây. Bạn có thể là người đầu tiên.</p></div>'}</section><aside><div class="card" style="margin-bottom:20px" ${user.testAccount?'hidden':''}><h2>Chọn cách bạn tham gia</h2><p class="subtext">${user.online?'Bật tùy chọn để xem tên và điểm của bạn trên bảng.':'Chỉ tên hiển thị và điểm của các hồ sơ trên máy này được đưa lên bảng.'}</p><label class="check-label"><input id="rank-opt-in" type="checkbox" ${user.publicRank?'checked':''}><span>Hiển thị tôi trên bảng xếp hạng</span></label><p class="privacy-note">Bạn luôn học và tích điểm được khi tắt tùy chọn này.</p><a class="button primary full" href="#exercises">Luyện tập để tiến bộ ${icon('arrow')}</a></div><div class="leaderboard-rules"><h3>Điểm được tính như thế nào?</h3><ul><li>+10 XP cho mỗi câu đúng mới trong ngày.</li><li>Câu làm lại không cộng điểm trùng.</li><li>Tự đánh giá flashcard không cộng XP.</li><li>Bảng 7 ngày dùng múi giờ Việt Nam.</li></ul><p>Bảng xếp hạng giúp bạn theo dõi việc tự học.</p></div></aside></div>`;}
+  const aiGreeting='Xin chào, mình là Agen AI! Mình có thể giải thích từ mới, cùng bạn luyện đặt câu và gợi ý khi bạn bí.';
+  function aiIntroKey(){return 'so-tay-ai-agen-intro:'+location.pathname+':'+user.id;}
+  function hasSeenAIIntro(){
+    if(aiIntroSeen.has(user.id))return true;
+    try{return localStorage.getItem(aiIntroKey())==='1';}catch{return false;}
+  }
+  function aiIntroPage(){
+    return `<section class="card ai-intro" aria-labelledby="ai-intro-heading">
+      <div class="ai-intro-stage" aria-hidden="true"><span class="ai-intro-spark">${icon('spark')}</span>
+        <div class="agen-pet-perch"><div id="agen-pet" class="agen-pet-sprite" data-mood="greeting"></div></div>
+        <span class="ai-intro-spark">${icon('spark')}</span>
+      </div>
+      <h1 id="ai-intro-heading">Làm quen với Agen AI</h1>
+      <p class="ai-intro-speech"><span class="ai-intro-accessible">${aiGreeting}</span><span id="ai-intro-message" aria-hidden="true"></span></p>
+      <button class="button primary" type="button" data-action="start-ai-chat">Bắt đầu trò chuyện ${icon('arrow')}</button>
+    </section>`;
+  }
+  function animateAIIntro(){
+    const text=$('ai-intro-message'),pet=$('agen-pet');
+    const reduced=window.studyMotion?.preference()==='reduced'||matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if(reduced){
+      text.textContent=aiGreeting;
+      pet.dataset.mood='idle';
+      return;
+    }
+    let start;
+    function frame(time){
+      if(!text.isConnected||currentRoute!=='ai'||screen!=='app-shell')return;
+      start??=time;
+      const length=Math.min(aiGreeting.length,Math.floor((time-start)/21)+1);
+      text.textContent=aiGreeting.slice(0,length);
+      if(length<aiGreeting.length)requestAnimationFrame(frame);
+      else pet.dataset.mood='idle';
+    }
+    requestAnimationFrame(frame);
+  }
   function aiPage(){
-    const setup=localTutor?`<section id="ai-setup" class="notice ai-setup">
-      <strong id="ai-mode-label">Đám mây · Gemma 4</strong>
-      <p id="ai-cloud-info">Không cần tải mô hình.</p>
-      <details class="ai-local-options" ${localTutor.selection==='cloud'?'':'open'}>
-        <summary>Tùy chọn chạy trên thiết bị</summary>
-        <label for="ai-model">Mô hình trả lời</label>
-        <div class="row ai-model-row">
-          <select id="ai-model">
-            <option value="cloud">Đám mây · Gemma 4</option>
-            <option value="standard">Nhẹ · Qwen 1.5B</option>
-            <option value="advanced">Mạnh hơn · Qwen 3B</option>
-          </select>
-          <button class="button primary small" type="button" data-action="ai-enable" hidden>Bật Agen AI</button>
-        </div>
-        <p id="ai-model-info" hidden></p>
-        <a class="text-link" href="#tools" hidden>Ghép và sao chép prompt</a>
-        <progress id="ai-progress" max="100" hidden aria-label="Tiến độ tải mô hình"></progress>
-        <p id="ai-detail" role="status"></p>
-      </details>
-    </section>`:aiConfigured?'':'<div class="notice">Agen AI đang chờ kết nối. <a href="#tools">Ghép và sao chép prompt</a></div>';
+    const modelSelect=localTutor?`<select id="ai-model" aria-label="Mô hình trả lời">
+      <option value="cloud">Gemma 4 · Đám mây</option>
+      <option value="standard">Qwen 1.5B · Thiết bị</option>
+      <option value="advanced">Qwen 3B · Thiết bị</option>
+    </select>`:'';
+    const modelDetails=localTutor?`<div id="ai-model-details" class="chat-model-details" hidden>
+      <p id="ai-model-info"></p>
+      <div class="row wrap">
+        <button class="button primary small" type="button" data-action="ai-enable">Tải mô hình</button>
+        <a class="text-link" href="#tools">Dùng công cụ ghép prompt</a>
+      </div>
+      <progress id="ai-progress" max="100" hidden aria-label="Tiến độ tải mô hình"></progress>
+      <p id="ai-detail" role="status"></p>
+    </div>`:'';
+    const setup=localTutor||aiConfigured?'':'<div class="notice">Agen AI đang chờ kết nối. <a href="#tools">Ghép và sao chép prompt</a></div>';
     const disabled=canChat()?'':'disabled';
     const history=localTutor?`<aside class="chat-history">
       <details ${compactChat.matches?'':'open'}><summary>Lịch sử trò chuyện</summary>
@@ -284,8 +317,8 @@
         <div id="chat-history-list"></div>
       </details>
     </aside>`:'';
-    const search=localTutor?`<label class="check-label chat-search"><input name="web" type="checkbox">
-      <span><strong>Tìm trên web</strong><small>Khi bật, web gửi từ khóa từ câu hỏi tới Wikimedia.</small></span>
+    const search=localTutor?`<label class="check-label chat-search" title="Khi bật, từ khóa từ câu hỏi được gửi tới Wikimedia."><input name="web" type="checkbox">
+      <span>Tìm trên web</span>
     </label>`:'';
     const privacy=localTutor?'Lịch sử lưu theo hồ sơ trên trình duyệt này.':'Tin nhắn được gửi tới nhà cung cấp AI khi bạn bấm Gửi.';
     return `<div class="chat-layout ${localTutor?'with-history':''}">
@@ -299,7 +332,7 @@
         <div class="ai-prompts"><button data-ai-prompt="Giải thích sustainable trong cụm a sustainable study routine cho người học tiếng Anh ở trình độ A2.">✧ Giải thích một từ theo ngữ cảnh</button><button data-ai-prompt="Hãy giúp tôi luyện đặt câu với contribute. Cho gợi ý, chờ tôi viết rồi mới góp ý.">✎ Luyện đặt câu, từng bước một</button></div>
         <div id="chat-log" class="chat-log" aria-live="polite" aria-label="Cuộc trò chuyện"></div>
         <div class="chat-dock"><form id="chat-form">
-          ${search}
+          ${localTutor?`<div class="chat-tools">${modelSelect}${search}</div>${modelDetails}`:''}
           <div class="chat-compose">
             <textarea id="chat-input" name="message" rows="2" maxlength="${localTutor?6000:2000}" required aria-label="Tin nhắn cho Agen AI" placeholder="Nhập điều bạn muốn học…" ${!localTutor&&!aiConfigured?'disabled':''}></textarea>
             <button class="button primary" type="submit" ${disabled} aria-label="Gửi tin nhắn">${icon('arrow')}</button>
@@ -342,33 +375,32 @@
     $('chat-input').focus();
   }
   function syncTutor(){
-    const setup=$('ai-setup');
-    if(!setup||!localTutor)return;
-    const {state,detail,progress,model,selection,activeModel,ready}=localTutor;
     const selector=$('ai-model');
+    if(!selector||!localTutor)return;
+    const {state,detail,progress,model,selection,activeModel,ready}=localTutor;
+    const form=$('chat-form');
     selector.value=selection;
     selector.disabled=state==='loading'||!!chatJob;
-    const button=setup.querySelector('button');
-    button.hidden=state==='unsupported'||ready;
-    setup.querySelector('a').hidden=ready;
-    button.disabled=state==='loading'||!!chatJob;
-    button.textContent=state==='loading'?'Đang bật…':state==='error'?'Thử lại':activeModel?'Đổi mô hình':'Bật Agen AI';
+    const details=$('ai-model-details');
     const cloud=selection==='cloud';
-    $('ai-mode-label').textContent=cloud?model.label:'Trên thiết bị · '+model.label;
-    $('ai-cloud-info').hidden=!cloud;
-    const modelInfo=$('ai-model-info');
-    modelInfo.hidden=cloud||ready;
-    modelInfo.textContent=cloud||ready?'':`Tải khoảng ${model.download} khi bấm Bật Agen AI.`;
-    $('chat-privacy').textContent=selection==='cloud'
-      ?'Khi gửi, câu hỏi và tối đa 4 lượt hỏi đáp gần nhất được chuyển tới Cloudflare để tạo câu trả lời. Lịch sử vẫn lưu trên trình duyệt này.'
-      :'Mô hình chạy trên thiết bị. Lịch sử lưu theo hồ sơ trên trình duyệt này. Hãy kiểm chứng câu trả lời.';
+    details.hidden=cloud||ready;
+    const button=details.querySelector('[data-action="ai-enable"]');
+    button.hidden=state==='unsupported';
+    button.disabled=state==='loading'||!!chatJob;
+    button.textContent=state==='loading'?'Đang tải…':state==='error'?'Thử lại':activeModel?'Đổi mô hình':'Tải mô hình';
+    $('ai-model-info').textContent=cloud||ready?'':`Dung lượng tải khoảng ${model.download}.`;
+    const history=user?.online?'Lịch sử lưu theo tài khoản.':'Lịch sử lưu trên trình duyệt này.';
+    const webNotice=form.elements.web.checked?' Khi tìm trên web, từ khóa được gửi tới Wikimedia.':'';
+    $('chat-privacy').textContent=(cloud
+      ?'Câu hỏi và tối đa 4 lượt gần nhất được gửi tới Cloudflare. '
+      :'Mô hình chạy trên thiết bị. ')+history+webNotice;
     const meter=$('ai-progress');
     meter.hidden=state!=='loading';
     if(progress===null)meter.removeAttribute('value');
     else meter.value=progress;
     const status=$('ai-detail');
     if(status.textContent!==detail)status.textContent=detail;
-    $('chat-form').querySelector('button').disabled=!canChat();
+    form.querySelector('[type="submit"]').disabled=!canChat();
     const chatStatus=$('chat-status');
     if(chatJob)chatStatus.textContent=chatJob.status;
   }
@@ -501,6 +533,11 @@
           }finally{guideBusy=false;guideNavigation();}
         }
       }
+      if(action==='start-ai-chat'){
+        aiIntroSeen.add(user.id);
+        try{localStorage.setItem(aiIntroKey(),'1');}catch{}
+        await renderRoute();
+      }
       if(action==='ai-enable'){
         await localTutor.enable();
         if(localTutor.ready&&$('chat-input')){
@@ -546,7 +583,7 @@
       $('grade-button').disabled=!hasAnswer();
       return;
     }if(e.target.closest('#prompt-form'))updatePrompt();if(e.target.id==='word-search'){search=e.target.value;flashIndex=0;flipped=false;renderFlash();}if(e.target.id==='translation-source'){$('translation-count').textContent=e.target.value.length+' / 600 ký tự';translationController?.abort();$('translation-result').value='';$('copy-translation').disabled=true;$('translation-status').textContent='';}});
-  document.addEventListener('change',async e=>{if(e.target.id==='ai-model')localTutor.select(e.target.value);if(e.target.id==='motion-mode'){window.studyMotion?.setPreference(e.target.value);toast('Đã đổi chế độ chuyển động.');}if(e.target.closest('#prompt-form'))updatePrompt();if(e.target.id==='translation-direction'){translationController?.abort();$('translation-result').value='';$('copy-translation').disabled=true;$('translation-status').textContent='';$('translation-source').placeholder=e.target.value==='en-vi'?'Ví dụ: Small steps lead to meaningful progress.':'Ví dụ: Mỗi ngày, tôi học thêm một điều mới.';}if(e.target.id==='rank-opt-in'){const el=e.target;el.disabled=true;try{user=(await api('profile',{publicRank:el.checked})).user;toast(user.publicRank?'Đã tham gia bảng xếp hạng.':'Đã ẩn bạn khỏi bảng xếp hạng.');renderRoute();}catch(err){el.checked=!el.checked;el.disabled=false;toast(err.message);}}});
+  document.addEventListener('change',async e=>{if(e.target.id==='ai-model')localTutor.select(e.target.value);if(e.target.name==='web'&&e.target.form?.id==='chat-form')syncTutor();if(e.target.id==='motion-mode'){window.studyMotion?.setPreference(e.target.value);toast('Đã đổi chế độ chuyển động.');}if(e.target.closest('#prompt-form'))updatePrompt();if(e.target.id==='translation-direction'){translationController?.abort();$('translation-result').value='';$('copy-translation').disabled=true;$('translation-status').textContent='';$('translation-source').placeholder=e.target.value==='en-vi'?'Ví dụ: Small steps lead to meaningful progress.':'Ví dụ: Mỗi ngày, tôi học thêm một điều mới.';}if(e.target.id==='rank-opt-in'){const el=e.target;el.disabled=true;try{user=(await api('profile',{publicRank:el.checked})).user;toast(user.publicRank?'Đã tham gia bảng xếp hạng.':'Đã ẩn bạn khỏi bảng xếp hạng.');renderRoute();}catch(err){el.checked=!el.checked;el.disabled=false;toast(err.message);}}});
   async function sendChat(form){
     if(!canChat())return;
     const message=form.elements.message.value.trim();
