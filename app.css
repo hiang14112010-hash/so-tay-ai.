@@ -438,19 +438,19 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 .orbit-scene::after{border-style:solid;opacity:.38;rotate:18deg}
 .orbit-scene .orb{
   background:
-    radial-gradient(ellipse at 27% 18%,#ffffffbb,transparent 30%),
-    radial-gradient(ellipse at 69% 84%,rgba(var(--glass-light),.50),transparent 43%),
-    radial-gradient(ellipse at 37% 34%,rgba(var(--glass-light),.12),rgba(var(--glass-dark),.31) 74%,rgba(var(--glass-dark),.50));
-  box-shadow:inset 0 0 14px rgba(var(--glass-light),.42),
-    inset -5px -6px 17px rgba(var(--glass-dark),.23),
-    0 8px 28px rgba(var(--glass-halo),.30);
-  border-color:rgba(var(--glass-light),.55);
-  backdrop-filter:blur(3px);
-  -webkit-backdrop-filter:blur(3px);
+    radial-gradient(ellipse at 25% 16%,#ffffffbd,transparent 28%),
+    radial-gradient(ellipse at 69% 84%,rgba(var(--glass-light),.36),transparent 43%),
+    radial-gradient(ellipse at 37% 34%,rgba(var(--glass-light),.07),rgba(var(--glass-dark),.20) 74%,rgba(var(--glass-dark),.36));
+  box-shadow:inset 0 0 14px rgba(var(--glass-light),.40),
+    inset -4px -5px 15px rgba(var(--glass-dark),.17),
+    0 8px 28px rgba(var(--glass-halo),.23);
+  border-color:rgba(var(--glass-light),.58);
+  backdrop-filter:blur(1.4px);
+  -webkit-backdrop-filter:blur(1.4px);
 }
 .orbit-scene .orb::before{
   inset:14% 10%;
-  background:radial-gradient(ellipse at 68% 82%,rgba(var(--glass-light),.55),transparent 68%);
+  background:radial-gradient(ellipse at 68% 82%,rgba(var(--glass-light),.38),transparent 68%);
 }
 .orbit-scene .orb::after{font-size:clamp(42px,8vw,92px);color:#f8ffe3cf;text-shadow:0 0 12px #c3edaa68}
 .auth-screen .orbit-scene{
@@ -517,3 +517,6 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 .auth-mode-note{margin:0;color:var(--muted);font-size:12px}
 .auth-social+.auth-tabs{margin-top:14px}
 #auth-form .auth-mode-note{margin:-8px 0 10px}
+
+.word-pages{margin-top:12px;padding-top:10px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+@media(max-width:400px){.deck-toolbar .segmented button{padding-inline:8px}}

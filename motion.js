@@ -17,6 +17,7 @@
     }
   }, {threshold:.08});
   let scheduled = 0;
+  let routeAnimation;
   function refresh() {
     scheduled = 0;
     if (reduced.matches) return;
@@ -78,6 +79,14 @@
     preference:()=>preference,
     setPreference(value){if(!['system','full','reduced'].includes(value))return;preference=value;document.documentElement.dataset.motion=value;try{localStorage.setItem('so-tay-motion',value);}catch{}applyPreference();},
     refresh,
+    enterRoute(element){
+      routeAnimation?.cancel();
+      if(reduced.matches||!element.animate)return;
+      routeAnimation=element.animate(
+        [{opacity:.68,transform:'translateY(6px)'},{opacity:1,transform:'translateY(0)'}],
+        {duration:250,easing:'cubic-bezier(.2,.75,.25,1)'}
+      );
+    },
     async flip(element,update){
       if(reduced.matches||!element.animate){update();return;}
       element.style.transformOrigin='50% 50%';

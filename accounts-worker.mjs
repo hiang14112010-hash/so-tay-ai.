@@ -1,10 +1,10 @@
-import {createLocalAPI} from './local-api.mjs?v=13';
+import {createLocalAPI} from './local-api.mjs?v=14';
 
 const encoder=new TextEncoder();
 const maxStateBytes=1_500_000;
 const uuidPattern=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
 const dayPattern=/^\d{4}-\d{2}-\d{2}$/;
-const wordIdPattern=/^(?:word-\d{1,3}|[\da-f-]{36})$/i;
+const wordIdPattern=/^(?:word-\d{1,3}|dict-[a-z]{2,30}|[\da-f-]{36})$/i;
 const sessionPeriod=30*86400000;
 const routes={
   session:['GET'],profile:['POST'],dashboard:['GET'],leaderboard:['GET'],
@@ -45,7 +45,7 @@ function initialState(id,username,name,backup={}){
   }
   const cards=list('cards',500).filter(card=>uuidPattern.test(card.id)&&typeof card.word==='string'&&typeof card.meaning==='string')
     .map(card=>({id:card.id,userId:id,word:card.word.slice(0,80),meaning:card.meaning.slice(0,200),example:shortText(card.example,300),custom:true,pos:'Từ của bạn'}));
-  const reviews=list('reviews',1000).filter(review=>wordIdPattern.test(review.wordId)&&dayPattern.test(review.due))
+  const reviews=list('reviews',6000).filter(review=>wordIdPattern.test(review.wordId)&&dayPattern.test(review.due))
     .map(review=>({wordId:review.wordId,userId:id,level:Number.isInteger(review.level)?Math.min(4,Math.max(0,review.level)):0,due:review.due}));
   const awards=list('awards',10000).filter(award=>typeof award.item==='string'&&dayPattern.test(award.day))
     .map(award=>({item:award.item.slice(0,80),userId:id,day:award.day,xp:10}));
