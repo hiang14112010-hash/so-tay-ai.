@@ -1,12 +1,12 @@
 import {exercises} from './learning-data.mjs?v=2';
 import {vocabularyOn} from './daily-vocabulary.mjs?v=1';
 import {practiceChoices,practiceShort,practiceTrueFalse,readingPassages} from './practice-data.mjs?v=1';
-import {addTestProgress,sampleRanking,testNames,testPassword} from './test-accounts.mjs?v=4';
+import {addTestProgress,testNames,testPassword} from './test-accounts.mjs?v=4';
 
 const fresh=()=>({users:[],cards:[],reviews:[],awards:[],attempts:[],conversations:[]});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
 const field=(v,min,max,label)=>{if(typeof v!=='string'||v.trim().length<min||v.trim().length>max)throw fail(`${label} cần từ ${min} đến ${max} ký tự.`);return v.trim();};
-const publicUser=({id,username,name,intro,guide,goal,publicRank,socialProvider,testSlot,online})=>({id,username,name,intro,guide,goal,publicRank,...(socialProvider?{socialProvider}:{}),...(testSlot?{testAccount:true}:{}),...(online?{online:true}:{})});
+const publicUser=({id,username,name,intro,guide,goal,publicRank,socialProvider,testSlot,online,sharedRank})=>({id,username,name,intro,guide,goal,publicRank,...(socialProvider?{socialProvider}:{}),...(testSlot?{testAccount:true}:{}),...(online?{online:true,sharedRank:!!sharedRank}:{})});
 function shuffle(list){
   const shuffled=[...list];
   for(let i=shuffled.length-1;i>0;i--){
@@ -19,10 +19,11 @@ const banks={exercise:[...exercises,...practiceChoices],short:practiceShort,'tru
 const normalizeAnswer=text=>text.normalize('NFKC').toLowerCase().replace(/[‘’]/g,"'").trim().replace(/[.!?]+$/,'').trim().replace(/\s+/g,' ');
 const hex=bytes=>Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
 const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',year:'numeric',month:'2-digit',day:'2-digit'});
+export const studyDay=(time,offset=0)=>dayFormat.format(time+offset*86400000);
 
 // Same UI contract as the Node API, with browser-local storage only.
 export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=()=>Date.now(),lock=fn=>fn(),socialIdentity=()=>null}){
-  const day=(offset=0,time=now())=>dayFormat.format(time+offset*86400000);
+  const day=(offset=0,time=now())=>studyDay(time,offset);
   const passwordHash=async(password,salt)=>{const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:210000,hash:'SHA-256'},key,256)));};
   function uuid(){
     if(crypto.randomUUID)return crypto.randomUUID();
@@ -130,9 +131,13 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
     }
     if(route==='profile'&&verb==='POST'){
       const goal=b.goal??user.goal,guide=b.guide??user.guide;
-      if(![5,10,15].includes(goal)||!Number.isInteger(guide)||guide<0||guide>4||(b.publicRank!==undefined&&typeof b.publicRank!=='boolean')||(b.intro!==undefined&&typeof b.intro!=='boolean'))throw fail('Cài đặt không hợp lệ.');
+      if(![5,10,15].includes(goal)||!Number.isInteger(guide)||guide<0||guide>4||
+        [b.publicRank,b.sharedRank,b.intro].some(value=>value!==undefined&&typeof value!=='boolean'))throw fail('Cài đặt không hợp lệ.');
       if(b.name!==undefined)user.name=field(b.name,2,32,'Tên hiển thị');
-      user.goal=goal;user.guide=Math.max(guide,user.guide);user.intro=!!(b.intro||user.intro);if(b.publicRank!==undefined&&!user.testSlot)user.publicRank=b.publicRank;
+      user.goal=goal;user.guide=Math.max(guide,user.guide);user.intro=!!(b.intro||user.intro);
+      if(b.publicRank!==undefined&&!user.testSlot)user.publicRank=b.publicRank;
+      const sharedRank=b.publicRank===false?false:b.sharedRank;
+      if(user.online&&sharedRank!==undefined)user.sharedRank=sharedRank;
       result={user:publicUser(user)};dirty=true;
     }else if(route==='conversations'&&verb==='GET'){
       return {conversations:(state.conversations??[]).filter(thread=>thread.userId===uid).sort((a,b)=>b.updated-a.updated)};
@@ -223,18 +228,13 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       result={correct,...answerDetails,explanation:q.explanation,xp,score:a.score,earned:a.earned,total:a.questions.length,next:next(a)};dirty=true;
     }else if(route==='leaderboard'){
       const period=url.searchParams.get('period')==='all'?'all':'week',since=period==='all'?'0000-00-00':day(-6);
-      const localRows=state.users.filter(u=>u.publicRank&&!u.testSlot).map(u=>({
+      const today=day();
+      const rows=state.users.filter(u=>u.publicRank&&!u.testSlot).map(u=>({
         name:u.name,created:u.created,me:u.id===uid,
-        xp:state.awards.filter(a=>a.userId===u.id&&a.day>=since).reduce((sum,a)=>sum+a.xp,0)
-      })).filter(u=>u.xp>0);
-      const sampleRows=sampleRanking.map(({name,slot,xp})=>({
-        name,xp,created:Number.MAX_SAFE_INTEGER,testAccount:true,me:user.testSlot===slot
-      }));
-      const rows=[...localRows,...sampleRows].sort((a,b)=>b.xp-a.xp||a.created-b.created);
-      const visibleRows=rows.map((r,i)=>({
-        name:r.name,xp:r.xp,rank:i+1,me:r.me,...(r.testAccount?{testAccount:true}:{})
-      })).filter(r=>r.rank<=50||r.testAccount);
-      return {rows:visibleRows,myRank:rows.findIndex(r=>r.me)+1||null,participating:!!(user.publicRank||user.testSlot),period,local:true};
+        xp:state.awards.filter(a=>a.userId===u.id&&a.day>=since&&a.day<=today).reduce((sum,a)=>sum+a.xp,0)
+      })).filter(u=>u.xp>0).sort((a,b)=>b.xp-a.xp||a.created-b.created);
+      const visibleRows=rows.slice(0,50).map(({name,xp,me},i)=>({name,xp,me,rank:i+1}));
+      return {rows:visibleRows,myRank:rows.findIndex(r=>r.me)+1||null,participating:!!(user.publicRank&&!user.testSlot),period,local:true};
     }else if(route==='ai')throw fail('Bản GitHub Pages chưa kết nối AI. Dùng công cụ ghép prompt với AI của bạn.',503);
     else throw fail('Không tìm thấy chức năng này.',404);
     if(dirty)await write(state);return result;

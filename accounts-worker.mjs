@@ -1,4 +1,4 @@
-import {createLocalAPI} from './local-api.mjs?v=16';
+import {createLocalAPI,studyDay} from './local-api.mjs?v=17';
 
 const encoder=new TextEncoder();
 const maxStateBytes=1_500_000;
@@ -146,6 +146,40 @@ async function authenticate(request,env,path){
   return {user,token:await issueSession(ACCOUNTS,user.id)};
 }
 
+async function sharedLeaderboard(db,user,period){
+  const now=Date.now();
+  const since=period==='all'?'0000-00-00':studyDay(now,-6);
+  const {results}=await db.prepare(`
+    WITH credited AS (
+      SELECT DISTINCT a.id,
+        json_extract(a.study_state, '$.users[0].name') AS name,
+        json_extract(a.study_state, '$.users[0].created') AS created,
+        json_extract(award.value, '$.item') AS item,
+        json_extract(award.value, '$.day') AS day
+      FROM accounts AS a
+      JOIN json_each(a.study_state, '$.awards') AS award
+      WHERE json_extract(a.study_state, '$.users[0].sharedRank') = 1
+        AND json_extract(a.study_state, '$.users[0].testSlot') IS NULL
+        AND json_extract(award.value, '$.userId') = a.id
+        AND json_extract(award.value, '$.xp') = 10
+        AND json_extract(award.value, '$.day') BETWEEN ? AND ?
+    ), totals AS (
+      SELECT id, name, created, COUNT(*) * 10 AS xp
+      FROM credited GROUP BY id
+    ), ranked AS (
+      SELECT id, name, xp, ROW_NUMBER() OVER (ORDER BY xp DESC, created, id) AS rank
+      FROM totals
+    )
+    SELECT name, xp, rank, id = ? AS me
+    FROM ranked WHERE rank <= 50 OR id = ? ORDER BY rank
+  `).bind(since,studyDay(now),user.id,user.id).all();
+  return {
+    rows:results.filter(row=>row.rank<=50).map(row=>({...row,me:!!row.me})),
+    myRank:results.find(row=>row.me)?.rank??null,
+    participating:!!user.sharedRank,period,local:false
+  };
+}
+
 async function studyRequest(request,db,token,url,path){
   const allowed=Object.hasOwn(routes,path)?routes[path]:null;
   if(!allowed?.includes(request.method)&&!(request.method==='DELETE'&&/^words\/[\da-f-]{36}$/i.test(path)))throw fail('Không tìm thấy chức năng này.',404);
@@ -158,6 +192,10 @@ async function studyRequest(request,db,token,url,path){
       throw fail('Phiên đăng nhập đã hết hạn. Hãy đăng nhập lại.',401);
     }
     const state=JSON.parse(record.study_state);
+    if(path==='leaderboard'){
+      const period=url.searchParams.get('period')==='all'?'all':'week';
+      return sharedLeaderboard(db,state.users[0],period);
+    }
     const api=createLocalAPI({
       read:()=>state,
       write:async updated=>{
