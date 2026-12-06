@@ -33,6 +33,17 @@ export const sampleRanking=testNames.map((name,index)=>{
   return {slot:index+1,name,words,week,total,xp:total*10};
 }).sort((a,b)=>b.xp-a.xp);
 
+export const sampleMonthRanking=sampleRanking.map(({slot,name,week})=>{
+  const earlier=Array.from({length:23},(_,day)=>{
+    if((day+slot)%8===0)return 0;
+    return Math.max(0,week[(day+slot-1)%week.length]-(day<10?2:1));
+  });
+  const days=[...earlier,...week];
+  const total=days.reduce((sum,correct)=>sum+correct,0);
+  const words=[145,129,120,109,101,90,79,65,58,42][slot-1];
+  return {slot,name,words,days,total,xp:total*10};
+}).sort((a,b)=>b.xp-a.xp);
+
 const between=(min,max)=>min+Math.floor(Math.random()*(max-min+1));
 
 export function addTestProgress(state,userId,index,day){

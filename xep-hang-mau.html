@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="description" content="Bảng xếp hạng mẫu và tiến độ học mô phỏng trong 7 ngày của Sổ tay AI.">
+  <meta name="description" content="Bảng xếp hạng mẫu và tiến độ học mô phỏng trong 30 ngày của Sổ tay AI.">
   <title>Bảng xếp hạng mẫu · Sổ tay AI</title>
   <link rel="icon" href="book.png" type="image/png">
   <link rel="stylesheet" href="app.css?v=15">
@@ -18,6 +18,7 @@
     .sample-grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 18px; align-items: start; }
     .sample-grid .card { min-width: 0; padding: clamp(12px, 3vw, 25px); }
     .sample-grid h2 { margin-top: 0; }
+    .sample-grid .section-heading h2 { margin-bottom: 0; }
     .sample-grid .leaderboard-table th, .sample-grid .leaderboard-table td { padding: 9px 7px; }
     .sample-grid .leaderboard-table :is(th,td):first-child { text-align: center; }
     .sample-grid .leaderboard-table :is(th,td):nth-child(n+3) { text-align: right; }
@@ -28,6 +29,8 @@
     .sample-days li strong { font-size: 14px; }
     .sample-day-track { display: flex; align-items: end; justify-content: center; background: var(--sage); border-radius: 7px; overflow: hidden; }
     .sample-day-track span { width: 100%; border-radius: 7px; background: var(--forest); }
+    .sample-days.month { grid-template-columns: repeat(10, minmax(0, 1fr)); row-gap: 12px; }
+    .sample-days.month li { grid-template-rows: auto 38px auto; }
     @media (max-width: 720px) {
       .sample-grid { grid-template-columns: 1fr; }
       .sample-header .button { padding-inline: 10px; }
@@ -42,11 +45,17 @@
     </header>
     <div class="sample-intro">
       <h1>Bảng xếp hạng mẫu</h1>
-      <p>10 hồ sơ minh họa tiến độ học và làm bài trong 7 ngày.</p>
+      <p>Tiến độ học mô phỏng của 10 hồ sơ trong 30 ngày.</p>
     </div>
     <div class="sample-grid">
       <section class="card" aria-labelledby="sample-rank-title">
-        <h2 id="sample-rank-title">Xếp hạng 7 ngày</h2>
+        <div class="section-heading">
+          <h2 id="sample-rank-title">Xếp hạng</h2>
+          <div id="sample-period" class="segmented" role="group" aria-label="Khoảng thời gian">
+            <button type="button" data-period="7" aria-pressed="false">7 ngày</button>
+            <button type="button" data-period="30" aria-pressed="true">30 ngày</button>
+          </div>
+        </div>
         <table class="leaderboard-table">
           <thead><tr><th scope="col">Hạng</th><th scope="col">Người học</th><th scope="col">Từ đã học</th><th scope="col">XP</th></tr></thead>
           <tbody id="sample-rows"></tbody>
@@ -64,25 +73,36 @@
     <noscript><p>Vui lòng bật JavaScript để xem bảng xếp hạng và biểu đồ tiến độ.</p></noscript>
   </main>
   <script type="module">
-    import {sampleRanking as profiles} from './test-accounts.mjs?v=4';
-    const maxCorrect=Math.max(...profiles.flatMap(profile=>profile.week));
+    import {sampleRanking,sampleMonthRanking} from './test-accounts.mjs?v=5';
+    const rankings={7:sampleRanking.map(profile=>({...profile,days:profile.week})),30:sampleMonthRanking};
+    const maxCorrect=Math.max(...sampleMonthRanking.flatMap(profile=>profile.days));
+    const number=new Intl.NumberFormat('vi-VN');
     const rows=document.getElementById('sample-rows');
     const select=document.getElementById('sample-profile');
     const summary=document.getElementById('sample-summary');
     const days=document.getElementById('sample-days');
+    const filters=document.getElementById('sample-period');
+    let period=30;
 
-    profiles.forEach(({name,words,xp},index)=>{
-      const row=rows.insertRow();
-      for(const value of [index+1,name,words,xp]){
-        row.insertCell().textContent=value;
-      }
-      select.add(new Option(name,index));
-    });
+    function showRanking(){
+      const selected=select.value;
+      rows.replaceChildren();
+      select.replaceChildren();
+      rankings[period].forEach(({slot,name,words,xp},index)=>{
+        const row=rows.insertRow();
+        for(const value of [index+1,name,words,number.format(xp)])row.insertCell().textContent=value;
+        select.add(new Option(name,slot));
+      });
+      if(selected)select.value=selected;
+      showProgress();
+    }
 
-    function showWeek(){
-      const {week,total}=profiles[Number(select.value)];
-      summary.textContent=total+' câu đúng trong 7 ngày';
-      days.replaceChildren(...week.map((correct,index)=>{
+    function showProgress(){
+      const {days:results,total,xp}=rankings[period].find(profile=>profile.slot===Number(select.value));
+      const active=results.filter(correct=>correct>0).length;
+      summary.textContent=`${active}/${period} ngày học · ${total} câu đúng · ${number.format(xp)} XP`;
+      days.classList.toggle('month',period===30);
+      days.replaceChildren(...results.map((correct,index)=>{
         const item=document.createElement('li');
         const value=document.createElement('strong');
         const track=document.createElement('span');
@@ -93,13 +113,22 @@
         track.setAttribute('aria-hidden','true');
         bar.style.height=(correct/maxCorrect*100)+'%';
         track.append(bar);
-        label.textContent='Ngày '+(index+1);
+        label.textContent=period===30?index+1:'Ngày '+(index+1);
+        item.title=`Ngày ${index+1} · ${correct} câu đúng`;
+        item.setAttribute('aria-label',item.title);
         item.append(value,track,label);
         return item;
       }));
     }
-    select.addEventListener('change',showWeek);
-    showWeek();
+    filters.addEventListener('click',event=>{
+      const button=event.target.closest('button[data-period]');
+      if(!button)return;
+      period=Number(button.dataset.period);
+      for(const option of filters.querySelectorAll('button'))option.setAttribute('aria-pressed',String(option===button));
+      showRanking();
+    });
+    select.addEventListener('change',showProgress);
+    showRanking();
   </script>
 </body>
 </html>

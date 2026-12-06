@@ -12,7 +12,7 @@ Bảng xếp hạng trên trình duyệt hiển thị các hồ sơ có XP và �
 
 Tài khoản được mời xuất hiện với trạng thái chờ kích hoạt và 0 XP. Mỗi người đặt mật khẩu qua link riêng `kich-hoat.html` dùng một lần, rồi chọn chia sẻ tên và tiến độ trên bảng.
 
-Trang `tao-tai-khoan-kiem-thu.html` tạo các hồ sơ đăng nhập thử trong trình duyệt hiện tại. Trang `xep-hang-mau.html` cho xem bảng mẫu và biểu đồ 7 ngày mà không cần đăng nhập.
+Trang `tao-tai-khoan-kiem-thu.html` tạo các hồ sơ đăng nhập thử trong trình duyệt hiện tại. Trang `xep-hang-mau.html` cho xem bảng mẫu và biểu đồ tiến độ trong 7 hoặc 30 ngày mà không cần đăng nhập.
 
 Agen AI mặc định chạy Gemma 4 qua Cloudflare Workers AI. Khi gửi, trình duyệt chuyển câu hỏi và tối đa bốn lượt hỏi đáp gần nhất tới Worker. Khi bật Tìm trên web, trình duyệt gửi từ khóa của câu hỏi tới Wikimedia để tìm nguồn.
 
