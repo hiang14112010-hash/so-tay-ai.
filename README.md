@@ -8,7 +8,7 @@ Kho Anh–Việt có hơn 1.200 từ khi bắt đầu và mở thêm 3 từ mỗ
 
 Tài khoản đăng ký bằng tên và mật khẩu trên GitHub Pages lưu hồ sơ, thẻ từ, tiến độ và lịch sử chat theo tài khoản. Hồ sơ cũ tự đồng bộ khi người dùng đăng nhập đúng mật khẩu trên trình duyệt đã tạo hồ sơ. Sau đó, người dùng có thể đăng nhập trên máy khác bằng cùng tên và mật khẩu. Nếu tên đã trùng, chọn tên khác trong mục **Tài khoản**. Bản sao trên máy của hồ sơ cũ được lưu bằng IndexedDB.
 
-Bảng xếp hạng trên trình duyệt hiển thị các hồ sơ có XP và đã chọn tham gia trên cùng trình duyệt. Bảng trực tuyến dùng XP đã lưu của các tài khoản đã bật chia sẻ tên hiển thị và điểm với những người học khác. Hồ sơ và tiến độ minh họa nằm ở trang xem mẫu.
+Bảng xếp hạng trên trình duyệt hiển thị các hồ sơ có XP và đã chọn tham gia trên cùng trình duyệt. Bảng trực tuyến dùng XP đã lưu của các tài khoản đã bật chia sẻ tên hiển thị và điểm với những người học khác. Bảng xếp hạng có thêm hồ sơ minh họa với điểm mẫu và một ghi chú trong phần tính điểm. Biểu đồ tiến độ minh họa nằm ở trang xem mẫu.
 
 Tài khoản được mời xuất hiện với trạng thái chờ kích hoạt và 0 XP. Mỗi người đặt mật khẩu qua link riêng `kich-hoat.html` dùng một lần, rồi chọn chia sẻ tên và tiến độ trên bảng.
 

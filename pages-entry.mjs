@@ -5,4 +5,4 @@ import {browserSocialAuth} from './social-auth.mjs?v=3';
 window.studySocial=browserSocialAuth();
 window.studyAI=browserTutor();
 window.studyLocal=browserAccountsAPI(browserLocalAPI(()=>window.studySocial?.identity()));
-await import('./app.js?v=33');
+await import('./app.js?v=34');
