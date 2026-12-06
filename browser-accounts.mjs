@@ -80,7 +80,7 @@ export function browserAccountsAPI(local){
     supportsOnline:true,
     get temporary(){return !token&&local.temporary;},
     async request(path,data,method){
-      if(path==='register')return startSession(await online(path,data,method));
+      if(path==='register'||path==='activate')return startSession(await online(path,data,method));
       if(path==='login')return login(data);
       if(path==='migrate-profile'){
         const {user}=await local.request('session');

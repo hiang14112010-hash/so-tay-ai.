@@ -127,11 +127,27 @@ async function authenticate(request,env,path){
   if(!PASSWORD_PEPPER)throw fail('Dịch vụ tài khoản đang bận. Bạn thử lại sau.',503);
 
   let state;
-  if(path==='login'){
+  if(path==='activate'){
+    const invalid=()=>fail('Link kích hoạt không hợp lệ hoặc đã được sử dụng.',401);
+    if(typeof data.code!=='string'||!/^[a-f0-9]{64}$/.test(data.code))throw invalid();
+    const account=await ACCOUNTS.prepare('SELECT id, study_state, revision FROM accounts WHERE username = ?').bind(username).first();
+    const pending=account&&JSON.parse(account.study_state);
+    if(!pending?.activationCodeHash)throw invalid();
+    const proof=new Uint8Array(await crypto.subtle.digest('SHA-256',encoder.encode(data.code)));
+    if(!equalHash(proof,pending.activationCodeHash))throw invalid();
+
+    state=initialState(account.id,username,pending.users[0].name);
+    Object.assign(state.users[0],{created:pending.users[0].created,invited:true,sharedRank:data.sharedRank===true});
+    const salt=randomHex(16),password=await passwordProof(data.password,salt,PASSWORD_PEPPER);
+    const activated=await ACCOUNTS.prepare('UPDATE accounts SET salt = ?, password_hash = ?, study_state = ?, revision = revision + 1 WHERE id = ? AND revision = ?')
+      .bind(salt,hex(password),serializeState(state),account.id,account.revision).run();
+    if(!activated.meta.changes)throw invalid();
+  }else if(path==='login'){
     const account=await ACCOUNTS.prepare('SELECT * FROM accounts WHERE username = ?').bind(username).first();
     const proof=await passwordProof(data.password,account?.salt||'missing-account',PASSWORD_PEPPER);
     if(!account||!equalHash(proof,account.password_hash))throw fail('Tên đăng nhập hoặc mật khẩu chưa đúng.',401);
     state=JSON.parse(account.study_state);
+    if(state.activationCodeHash)throw fail('Hãy dùng link được gửi để kích hoạt tài khoản.',401);
   }else{
     const name=typeof data.name==='string'?data.name.trim():'';
     if(name.length<2||name.length>32)throw fail('Tên hiển thị cần từ 2 đến 32 ký tự.');
@@ -170,11 +186,23 @@ async function sharedLeaderboard(db,user,period){
       SELECT id, name, xp, ROW_NUMBER() OVER (ORDER BY xp DESC, created, id) AS rank
       FROM totals
     )
-    SELECT name, xp, rank, id = ? AS me
-    FROM ranked WHERE rank <= 50 OR id = ? ORDER BY rank
+    SELECT name, xp, rank, id = ? AS me, pending
+    FROM (
+      SELECT id, name, xp, rank, 0 AS pending, rank AS position
+      FROM ranked WHERE rank <= 50 OR id = ?
+      UNION ALL
+      SELECT a.id, json_extract(a.study_state, '$.users[0].name'), 0, NULL,
+        json_type(a.study_state, '$.activationCodeHash') IS 'text',
+        json_extract(a.study_state, '$.users[0].created')
+      FROM accounts AS a
+      WHERE (json_type(a.study_state, '$.activationCodeHash') IS 'text'
+         OR (json_extract(a.study_state, '$.users[0].invited') = 1
+         AND json_extract(a.study_state, '$.users[0].sharedRank') = 1))
+        AND NOT EXISTS (SELECT 1 FROM totals WHERE totals.id = a.id)
+    ) ORDER BY rank IS NULL, position, id
   `).bind(since,studyDay(now),user.id,user.id).all();
   return {
-    rows:results.filter(row=>row.rank<=50).map(row=>({...row,me:!!row.me})),
+    rows:results.filter(row=>row.rank===null||row.rank<=50).map(({pending,...row})=>({...row,me:!!row.me,...(pending?{pending:true}:{})})),
     myRank:results.find(row=>row.me)?.rank??null,
     participating:!!user.sharedRank,period,local:false
   };
@@ -227,7 +255,7 @@ export default {
         await env.ACCOUNTS.prepare('SELECT 1 FROM accounts LIMIT 1').first();
         return Response.json({ok:true},{headers});
       }
-      if(request.method==='POST'&&['register','login','migrate'].includes(path)){
+      if(request.method==='POST'&&['register','login','migrate','activate'].includes(path)){
         return Response.json(await authenticate(request,env,path),{headers});
       }
       const bearer=request.headers.get('Authorization')||'';
