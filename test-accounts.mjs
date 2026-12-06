@@ -2,8 +2,16 @@ import {exercises,vocabulary} from './learning-data.mjs?v=2';
 
 export const testPassword='SoTay-KiemThu11';
 export const testNames=[
-  'Nguyễn Mai Anh','Trần Quốc Bảo','Lê Khánh Linh','Phạm Gia Huy','Võ Minh Châu',
-  'Đặng Thành Đạt','Bùi Ngọc Hà','Hoàng Đức Anh','Đỗ Thảo Vy','Vũ Nhật Nam'
+  'Nguyễn Như Mai',
+  'Nguyễn Thị Thùy Linh',
+  'Trần Thị Thùy Duyên',
+  'Hoàng Quang Tú',
+  'Lê Văn Duy',
+  'Trịnh Ngọc Tân',
+  'Chu Thị Hoài Thương',
+  'Dương Đức Khánh',
+  'Phạm Tuấn Anh',
+  'Trương Yến Nhi'
 ];
 
 // The shared example uses a fixed week so visitors see the same progress.

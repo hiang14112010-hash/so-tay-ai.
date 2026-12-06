@@ -1,7 +1,7 @@
 import {exercises} from './learning-data.mjs?v=2';
 import {vocabularyOn} from './daily-vocabulary.mjs?v=1';
 import {practiceChoices,practiceShort,practiceTrueFalse,readingPassages} from './practice-data.mjs?v=1';
-import {addTestProgress,sampleRanking,testNames,testPassword} from './test-accounts.mjs?v=3';
+import {addTestProgress,sampleRanking,testNames,testPassword} from './test-accounts.mjs?v=4';
 
 const fresh=()=>({users:[],cards:[],reviews:[],awards:[],attempts:[],conversations:[]});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});

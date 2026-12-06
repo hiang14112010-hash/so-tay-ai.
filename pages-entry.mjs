@@ -1,4 +1,4 @@
-import {browserLocalAPI} from './local-api.mjs?v=15';
+import {browserLocalAPI} from './local-api.mjs?v=16';
 import {browserAccountsAPI} from './browser-accounts.mjs?v=2';
 import {browserTutor} from './may-ai.mjs?v=6';
 import {browserSocialAuth} from './social-auth.mjs?v=3';

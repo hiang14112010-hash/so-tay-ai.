@@ -1,4 +1,4 @@
-import {createLocalAPI} from './local-api.mjs?v=15';
+import {createLocalAPI} from './local-api.mjs?v=16';
 
 const encoder=new TextEncoder();
 const maxStateBytes=1_500_000;
