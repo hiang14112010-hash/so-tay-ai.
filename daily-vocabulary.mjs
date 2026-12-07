@@ -1,5 +1,5 @@
 import {vocabulary} from './learning-data.mjs?v=2';
-import {wordBank} from './vocabulary-bank.mjs?v=1';
+import {wordBank} from './vocabulary-bank.mjs?v=2';
 
 const baseSize=1160;
 const dailySize=3;
@@ -20,9 +20,12 @@ export function vocabularyOn(date,reviews){
   for(const id of reviews.keys()){
     if(!releasedIds.has(id)&&byId.has(id))released.push(byId.get(id));
   }
+  const start=day%released.length;
+  const candidates=[...new Set([...today,...released.slice(start),...released.slice(0,start)])];
+  const spotlights=[...candidates.filter(word=>!reviews.has(word.id)),...candidates.filter(word=>reviews.has(word.id))].slice(0,12);
   return {
     words:released,
     today,
-    spotlight:today.find(word=>!reviews.has(word.id))||today[0]||released[day%released.length]||released[0]
+    spotlight:spotlights[0],spotlights
   };
 }

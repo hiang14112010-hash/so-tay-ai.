@@ -1,5 +1,5 @@
 import {exercises} from './learning-data.mjs?v=2';
-import {vocabularyOn} from './daily-vocabulary.mjs?v=1';
+import {vocabularyOn} from './daily-vocabulary.mjs?v=2';
 import {practiceChoices,practiceShort,practiceTrueFalse,grammarChoices,vocabularyChoices,readingPassages} from './practice-data.mjs?v=3';
 import {addTestProgress,testNames,testPassword} from './test-accounts.mjs?v=4';
 import {loadBrowserVocabulary} from './expanded-vocabulary.mjs?v=1';
@@ -96,7 +96,7 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
     const words=[...catalog.words,...state.cards.filter(card=>card.userId===uid)].map(word=>({
       ...word,...progress(reviews.get(word.id),today),...(newIds.has(word.id)?{newToday:true}:{})
     }));
-    return {words,dailyWord:catalog.spotlight};
+    return {words,dailyWord:catalog.spotlight,dailyWords:catalog.spotlights};
   }
   function expansionReviews(state,uid,words){
     if(!loadExpansion)return [];
@@ -233,11 +233,11 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       result={ok:true,progress:progress(review,day())};dirty=true;
     }else if(route==='dashboard'){
       const awards=state.awards.filter(a=>a.userId===uid),dates=new Set(awards.map(a=>a.day));let streak=0,offset=dates.has(day())?0:-1;while(dates.has(day(offset))){streak++;offset--;}
-      const {words,dailyWord}=deck(state,uid);
+      const {words,dailyWord,dailyWords}=deck(state,uid);
       const learned=[...words.filter(word=>word.seen),...await learnedExpansion(state,uid,words)];
       const resumeId=url.searchParams.get('resume');
       const resume=words.some(word=>word.id===resumeId)||!!(loadExpansion&&resumeId?.startsWith('dict-')&&(await loadExpansion()).byId.has(resumeId));
-      return {dailyWord,resume,xp:awards.reduce((n,a)=>n+a.xp,0),today:awards.filter(a=>a.day===day()).length,streak,learned:learned.length,due:learned.filter(w=>w.isDue).length,week:Array.from({length:7},(_,i)=>({day:day(i-6),xp:awards.filter(a=>a.day===day(i-6)).reduce((n,a)=>n+a.xp,0)}))};
+      return {dailyWord,dailyWords,dailyDate:day(),resume,xp:awards.reduce((n,a)=>n+a.xp,0),today:awards.filter(a=>a.day===day()).length,streak,learned:learned.length,due:learned.filter(w=>w.isDue).length,week:Array.from({length:7},(_,i)=>({day:day(i-6),xp:awards.filter(a=>a.day===day(i-6)).reduce((n,a)=>n+a.xp,0)}))};
     }else if(route==='quiz'&&verb==='GET'){
       const latest=new Map(state.attempts.filter(attempt=>attempt.userId===uid).map(attempt=>[attempt.kind,attempt]));
       return {attempts:[...latest.values()].filter(attempt=>attempt.position<attempt.questions.length).map(attempt=>({kind:attempt.kind,completed:attempt.position,total:attempt.questions.length}))};

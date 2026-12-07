@@ -1,4 +1,4 @@
-import {createLocalAPI,studyDay} from './local-api.mjs?v=20';
+import {createLocalAPI,studyDay} from './local-api.mjs?v=21';
 import {createVocabularyLoader} from './expanded-vocabulary.mjs?v=1';
 
 const encoder=new TextEncoder();

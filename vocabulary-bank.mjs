@@ -1166,7 +1166,7 @@ export const wordBank=[
   ["knife","dao, con dao","noun","utensil or tool designed for cutting"],
   ["mum","mẹ, uây khyếm mẹ","noun","mother (informal, familiar)"],
   ["remote","xa","adjective","at a distance"],
-  ["repair","chửa, sửa chữa","verb","to restore to good working order"],
+  ["repair","sửa, sửa chữa","verb","to restore to good working order"],
   ["root","chân răng","noun","of a tooth"],
   ["saint","thánh","noun",""],
   ["steal","ăn cắp, ăn trộm","verb","to illegally take possession of"],
