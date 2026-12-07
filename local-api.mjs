@@ -2,6 +2,7 @@ import {exercises} from './learning-data.mjs?v=2';
 import {vocabularyOn} from './daily-vocabulary.mjs?v=1';
 import {practiceChoices,practiceShort,practiceTrueFalse,readingPassages} from './practice-data.mjs?v=1';
 import {addTestProgress,testNames,testPassword} from './test-accounts.mjs?v=4';
+import {loadBrowserVocabulary} from './expanded-vocabulary.mjs?v=1';
 
 const fresh=()=>({users:[],cards:[],reviews:[],awards:[],attempts:[],conversations:[]});
 const fail=(message,status=400)=>Object.assign(new Error(message),{status});
@@ -22,7 +23,7 @@ const dayFormat=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Ho_Chi_Minh',yea
 export const studyDay=(time,offset=0)=>dayFormat.format(time+offset*86400000);
 
 // Same UI contract as the Node API, with browser-local storage only.
-export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=()=>Date.now(),lock=fn=>fn(),socialIdentity=()=>null}){
+export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=()=>Date.now(),lock=fn=>fn(),socialIdentity=()=>null,loadExpansion}){
   const day=(offset=0,time=now())=>studyDay(time,offset);
   const passwordHash=async(password,salt)=>{const key=await crypto.subtle.importKey('raw',new TextEncoder().encode(password),'PBKDF2',false,['deriveBits']);return hex(new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',salt:new TextEncoder().encode(salt),iterations:210000,hash:'SHA-256'},key,256)));};
   function uuid(){
@@ -71,6 +72,20 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       ...word,...progress(reviews.get(word.id),today),...(newIds.has(word.id)?{newToday:true}:{})
     }));
     return {words,dailyWord:catalog.spotlight};
+  }
+  function expansionReviews(state,uid,words){
+    if(!loadExpansion)return [];
+    const known=new Set(words.map(word=>word.id));
+    return state.reviews.filter(review=>review.userId===uid&&review.wordId.startsWith('dict-')&&!known.has(review.wordId));
+  }
+  async function learnedExpansion(state,uid,words){
+    const reviews=expansionReviews(state,uid,words);
+    if(!reviews.length)return [];
+    const {byId}=await loadExpansion();
+    return reviews.flatMap(review=>{
+      const word=byId.get(review.wordId);
+      return word?[{...word,...progress(review,day())}]:[];
+    });
   }
   function mark(state,uid,id,remembered){let r=state.reviews.find(x=>x.userId===uid&&x.wordId===id);if(!r){r={userId:uid,wordId:id,level:0};state.reviews.push(r);}r.level=remembered?Math.min(4,r.level+1):0;r.due=day(remembered?[0,1,3,7,14][r.level]:0);return r;}
   function award(state,uid,item){if(state.awards.some(a=>a.userId===uid&&a.item===item&&a.day===day()))return 0;state.awards.push({userId:uid,item,day:day(),xp:10});return 10;}
@@ -169,22 +184,32 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       if(b.userId!==uid)throw fail('Hồ sơ trò chuyện đã thay đổi.',409);
       state.conversations=(state.conversations??[]).filter(thread=>!(thread.id===b.id&&thread.userId===uid));
       result={ok:true};dirty=true;
-    }else if(route==='words'&&verb==='GET')return {words:deck(state,uid).words};
+    }else if(route==='words'&&verb==='GET'){
+      const {words}=deck(state,uid);
+      const updated=expansionReviews(state,uid,words).map(review=>({id:review.wordId,...progress(review,day())}));
+      return {words,...(loadExpansion?{expansionReviews:updated}:{})};
+    }
     else if(route==='words'&&verb==='POST'){
       const word=field(b.word,1,80,'Từ mới').toLowerCase(),meaning=field(b.meaning,1,200,'Nghĩa'),example=b.example?field(b.example,1,300,'Ví dụ'):'';
       if(deck(state,uid).words.some(w=>w.word.toLowerCase()===word))throw fail('Từ này đã có trong bộ thẻ của bạn.');
+      if(loadExpansion&&(await loadExpansion()).byId.has('dict-'+word))throw fail('Từ này đã có trong bộ thẻ của bạn.');
       if(state.cards.filter(c=>c.userId===uid).length>=500)throw fail('Đã đạt giới hạn 500 thẻ cá nhân.');
       const id=uuid();state.cards.push({id,userId:uid,word,meaning,example,custom:true,pos:'Từ của bạn'});result={id};dirty=true;
     }else if(route.startsWith('words/')&&verb==='DELETE'){
       const id=route.split('/')[1];if(!state.cards.some(c=>c.id===id&&c.userId===uid))throw fail('Không tìm thấy thẻ cá nhân.',404);
       state.cards=state.cards.filter(c=>!(c.id===id&&c.userId===uid));state.reviews=state.reviews.filter(r=>!(r.wordId===id&&r.userId===uid));result={ok:true};dirty=true;
     }else if(route==='study'){
-      if(typeof b.remembered!=='boolean'||!deck(state,uid).words.some(w=>w.id===b.id))throw fail('Thẻ hoặc kết quả không hợp lệ.');
+      if(typeof b.remembered!=='boolean'||typeof b.id!=='string')throw fail('Thẻ hoặc kết quả không hợp lệ.');
+      const known=deck(state,uid).words.some(w=>w.id===b.id);
+      if(!known&&(!loadExpansion||!b.id.startsWith('dict-')||!(await loadExpansion()).byId.has(b.id)))throw fail('Thẻ hoặc kết quả không hợp lệ.');
       result={ok:true,progress:progress(mark(state,uid,b.id,b.remembered),day())};dirty=true;
     }else if(route==='dashboard'){
       const awards=state.awards.filter(a=>a.userId===uid),dates=new Set(awards.map(a=>a.day));let streak=0,offset=dates.has(day())?0:-1;while(dates.has(day(offset))){streak++;offset--;}
       const {words,dailyWord}=deck(state,uid);
-      return {dailyWord,resume:words.some(word=>word.id===url.searchParams.get('resume')),xp:awards.reduce((n,a)=>n+a.xp,0),today:awards.filter(a=>a.day===day()).length,streak,learned:words.filter(w=>w.seen).length,due:words.filter(w=>w.isDue).length,week:Array.from({length:7},(_,i)=>({day:day(i-6),xp:awards.filter(a=>a.day===day(i-6)).reduce((n,a)=>n+a.xp,0)}))};
+      const learned=[...words.filter(word=>word.seen),...await learnedExpansion(state,uid,words)];
+      const resumeId=url.searchParams.get('resume');
+      const resume=words.some(word=>word.id===resumeId)||!!(loadExpansion&&resumeId?.startsWith('dict-')&&(await loadExpansion()).byId.has(resumeId));
+      return {dailyWord,resume,xp:awards.reduce((n,a)=>n+a.xp,0),today:awards.filter(a=>a.day===day()).length,streak,learned:learned.length,due:learned.filter(w=>w.isDue).length,week:Array.from({length:7},(_,i)=>({day:day(i-6),xp:awards.filter(a=>a.day===day(i-6)).reduce((n,a)=>n+a.xp,0)}))};
     }else if(route==='quiz'){
       if(!['review','exercise','short','true-false','reading'].includes(b.kind))throw fail('Loại bài tập không hợp lệ.');
       let questions,passage;
@@ -196,9 +221,10 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       }else if(b.kind!=='review'){
         questions=shuffle(banks[b.kind]).slice(0,8).map(question=>({...question,item:question.id}));
       }else{
-        const {words}=deck(state,uid),seen=words.filter(w=>w.seen),due=seen.filter(w=>w.isDue);
+        const {words}=deck(state,uid),expanded=await learnedExpansion(state,uid,words);
+        const seen=[...words.filter(w=>w.seen),...expanded],due=seen.filter(w=>w.isDue);
         if(!seen.length)throw fail('Học ít nhất một flashcard trước khi ôn tập.');
-        const meanings=shuffle([...new Set(words.map(word=>word.meaning))]);
+        const meanings=shuffle([...new Set([...words,...expanded].map(word=>word.meaning))]);
         questions=shuffle(due.length?due:seen).slice(0,10).map((word,index)=>{
           const start=index*4%meanings.length;
           const alternatives=[...meanings.slice(start,start+4),...meanings.slice(0,4)].filter(meaning=>meaning!==word.meaning);
@@ -316,7 +342,8 @@ export function browserLocalAPI(socialIdentity){
         }
       }
     },
-    lock:fn=>navigator.locks&&!temporary?navigator.locks.request(prefix,fn):fn()
+    lock:fn=>navigator.locks&&!temporary?navigator.locks.request(prefix,fn):fn(),
+    loadExpansion:loadBrowserVocabulary
   });
   return {...api,get temporary(){return temporary;}};
 }

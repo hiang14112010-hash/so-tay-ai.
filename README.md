@@ -4,7 +4,7 @@ Website học từ vựng tiếng Anh dành cho mọi lứa tuổi, có intro, s
 
 ## Dữ liệu
 
-Kho Anh–Việt có hơn 1.200 từ khi bắt đầu và mở thêm 3 từ mỗi ngày theo giờ Việt Nam từ danh sách đã chuẩn bị. Mục **Hôm nay** hiển thị lượt từ mới của ngày. Mã của 40 thẻ gốc được giữ lại để ghép đúng với lịch ôn và tiến độ đã lưu. Phần từ điển mở rộng có ghi công và giấy phép trong `vocabulary-credits.txt`.
+Flashcard có thêm 10.000 từ Anh–Việt có thể học ngay. Bộ lọc trình độ dùng nhãn gợi ý A1–C2 từ danh sách tham chiếu và mô hình ước tính. Mục **Hôm nay** tiếp tục mở 3 từ mỗi ngày theo giờ Việt Nam từ danh sách đã chuẩn bị. Mã thẻ đã có được giữ để khớp với tiến độ và lịch ôn. Nguồn và giấy phép nằm trong `vocabulary-credits.txt`.
 
 Tài khoản đăng ký bằng tên và mật khẩu trên GitHub Pages lưu hồ sơ, thẻ từ, tiến độ và lịch sử chat theo tài khoản. Hồ sơ cũ tự đồng bộ khi người dùng đăng nhập đúng mật khẩu trên trình duyệt đã tạo hồ sơ. Sau đó, người dùng có thể đăng nhập trên máy khác bằng cùng tên và mật khẩu. Nếu tên đã trùng, chọn tên khác trong mục **Tài khoản**. Bản sao trên máy của hồ sơ cũ được lưu bằng IndexedDB.
 
