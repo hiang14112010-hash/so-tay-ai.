@@ -1,4 +1,4 @@
-import {createLocalAPI,studyDay} from './local-api.mjs?v=19';
+import {createLocalAPI,studyDay} from './local-api.mjs?v=20';
 import {createVocabularyLoader} from './expanded-vocabulary.mjs?v=1';
 
 const encoder=new TextEncoder();
@@ -10,7 +10,7 @@ const wordIdPattern=/^(?:word-\d{1,3}|dict-[a-z]{2,30}|[\da-f-]{36})$/i;
 const sessionPeriod=30*86400000;
 const routes={
   session:['GET'],profile:['POST'],dashboard:['GET'],leaderboard:['GET'],
-  words:['GET','POST'],study:['POST'],quiz:['POST'],answer:['POST'],
+  words:['GET','POST'],study:['POST'],quiz:['GET','POST'],answer:['POST'],
   conversations:['GET','POST','DELETE']
 };
 

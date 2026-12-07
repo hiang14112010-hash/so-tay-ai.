@@ -505,9 +505,11 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
 .practice-mode-copy strong{font-size:16px;color:var(--ink)}
 .practice-mode-copy>span,.practice-mode-length{color:var(--muted);font-size:12px;line-height:1.45}
 .practice-mode-length{white-space:nowrap}
+.practice-mode-length.practice-resume{color:var(--forest);font-weight:700;white-space:normal;text-align:right;max-width:95px}
 .practice-mode-arrow{display:flex;color:var(--forest)}
 .practice-personal .practice-mode{background:#eef3e6}
 .quiz-session-head{margin-bottom:18px}
+.quiz-back{margin-bottom:12px}
 .quiz-session-head h1{font-size:clamp(25px,4vw,38px);margin:0 0 14px}
 .quiz-session-head .quiz-head{align-items:center;gap:12px;margin-bottom:8px}
 .quiz-session-head progress{display:block;margin:0}
@@ -525,6 +527,7 @@ html[data-motion="reduced"] #agen-pet[data-mood]{animation:none}
   .practice-mode{grid-template-columns:auto minmax(0,1fr) auto;gap:6px 10px;padding:12px}
   .practice-mode .tool-icon{grid-row:span 2}
   .practice-mode-length{grid-column:2;grid-row:2}
+  .practice-mode-length.practice-resume{text-align:left;max-width:none}
   .practice-mode-arrow{grid-column:3;grid-row:1 / span 2}
   .quiz-actions .button{width:100%}
 }

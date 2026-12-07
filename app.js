@@ -161,12 +161,23 @@
     </nav>`;
   }
   async function renderRoute(){if(!user||screen!=='app-shell')return;const version=++routeVersion;translationController?.abort();currentRoute=location.hash.slice(1)||'home';if(![...nav.map(x=>x[0]),'account'].includes(currentRoute))currentRoute='home';$('route-label').textContent=nav.find(x=>x[0]===currentRoute)?.[1]||'Tài khoản';document.title=$('route-label').textContent+' · Sổ tay AI';renderNavigation();
+    if(attempt&&currentRoute!==(attempt.kind==='review'?'review':'exercises')){attempt=null;answerResult=null;selectedAnswer=null;}
     const main=$('main-content');
     const showGreeting=currentRoute==='ai'&&!hasSeenAIIntro();
     main.inert=true;
     main.setAttribute('aria-busy','true');
     const loading=setTimeout(()=>{if(version===routeVersion&&screen==='app-shell')main.innerHTML='<div class="loading" role="status">Đang mở trang…</div>';},170);
-    try{let html='';if(currentRoute==='home'){const stats=await api('dashboard?resume='+encodeURIComponent(getStudyCard()||''));html=home(stats);}else if(currentRoute==='tools')html=toolsPage();else if(currentRoute==='exercises')html=exercisePage();else if(currentRoute==='flashcards'||currentRoute==='review'){words=await loadFlashcards();html=currentRoute==='flashcards'?flashPage():reviewPage();}else if(currentRoute==='translate')html=translationPage();else if(currentRoute==='leaderboard'){
+    try{let html='';if(currentRoute==='home'){const stats=await api('dashboard?resume='+encodeURIComponent(getStudyCard()||''));html=home(stats);}else if(currentRoute==='tools')html=toolsPage();else if(currentRoute==='exercises'||currentRoute==='review'){
+      if(attempt)html=quizPage();
+      else{
+        const review=currentRoute==='review';
+        await savingAnswer?.catch(()=>{});
+        const [{attempts},deck]=await Promise.all([api('quiz'),review?loadFlashcards():null]);
+        if(version!==routeVersion)return;
+        if(review){words=deck;html=reviewPage(attempts.find(item=>item.kind==='review'));}
+        else html=exercisePage(attempts);
+      }
+    }else if(currentRoute==='flashcards'){words=await loadFlashcards();html=flashPage();}else if(currentRoute==='translate')html=translationPage();else if(currentRoute==='leaderboard'){
       const [data,{sampleRanking}]=await Promise.all([api('leaderboard?period='+rankPeriod),import('./test-accounts.mjs?v=5')]);
       html=rankPage(data,sampleRanking);
     }else if(showGreeting)html=aiIntroPage();else if(currentRoute==='ai'){
@@ -193,7 +204,20 @@
   function toolCard(route,i,title,text){return `<a class="tool-card" href="#${route}"><span class="tool-icon">${icon(i)}</span><span class="tool-arrow">${icon('diagonal')}</span><h3>${title}</h3><p>${text}</p></a>`;}
   function toolsPage(){return heading('Hỏi AI, rõ ràng hơn.','Ghép một prompt có mục tiêu. Giữ quyền chủ động trong cách bạn học.')+`<div class="template-row" aria-label="Mẫu prompt"><button class="template-chip" data-template="learn">✧ Học một từ mới</button><button class="template-chip" data-template="quiz">✎ Tạo bài luyện tập</button><button class="template-chip" data-template="check">✓ Kiểm tra câu đã viết</button></div><div class="two-columns"><form id="prompt-form" class="card"><div class="section-heading"><h2>Công thức prompt của bạn</h2><span class="pill green">5 thành phần</span></div><div class="form-grid"><label class="full-width">01 · Mục tiêu học tập<input name="goal" maxlength="180" required value="${esc(promptDraft.goal)}"></label><label>02 · Từ cần học<input name="word" maxlength="80" required value="${esc(promptDraft.word)}"></label><label>03 · Trình độ<select name="level">${['Tiền trung cấp · A2–B1','Cơ bản · A1–A2','Nâng cao · B1–B2'].map(x=>`<option ${promptDraft.level===x?'selected':''}>${x}</option>`).join('')}</select></label><label class="full-width">Ngữ cảnh hoặc câu bạn muốn kiểm tra<textarea name="context" rows="3" maxlength="500" required>${esc(promptDraft.context)}</textarea></label><label class="full-width">04 · Yêu cầu cụ thể<textarea name="request" rows="3" maxlength="600" required>${esc(promptDraft.request)}</textarea></label><label class="full-width">05 · Cách trình bày<select name="format">${['Theo từng mục ngắn','Bảng dễ so sánh','Từng bước, có ví dụ'].map(x=>`<option ${promptDraft.format===x?'selected':''}>${x}</option>`).join('')}</select></label></div></form><section class="card prompt-preview"><span class="mini-label">${icon('spark')} PROMPT ĐƯỢC GHÉP TRỰC TIẾP</span><div id="prompt-output" class="prompt-output"></div><div class="row wrap" style="margin-top:18px"><button class="button primary" data-action="copy-prompt">${icon('copy')} Sao chép prompt</button><button class="button" data-action="prompt-to-ai">Dùng với Agen AI ↗</button></div><ul class="tips-list"><li>${icon('check')}Có câu gốc giúp AI hiểu đúng nghĩa.</li><li>${icon('check')}Tự trả lời trước khi xem lời giải.</li><li>${icon('check')}Đối chiếu thông tin quan trọng với từ điển.</li></ul></section></div>`;}
   function updatePrompt(){const form=$('prompt-form');if(!form)return;promptDraft=Object.fromEntries(new FormData(form));$('prompt-output').textContent=`Bạn là gia sư tiếng Anh. Trình độ của tôi: ${promptDraft.level}.\n\nMục tiêu: ${promptDraft.goal}.\nTừ cần học: ${promptDraft.word}.\nNgữ cảnh: ${promptDraft.context}\n\n${promptDraft.request}\n\nTrình bày: ${promptDraft.format}. Nếu chưa chắc, hãy nói rõ; không tự bịa thông tin. Hướng dẫn tôi tự suy nghĩ thay vì làm hộ.`;}
-  let startingQuiz=false;
+  let startingQuiz=false,savingAnswer;
+  function quizDraftKey(kind){return 'so-tay-ai-quiz-draft:'+location.pathname+':'+user.id+':'+kind;}
+  function saveQuizDraft(){
+    try{localStorage.setItem(quizDraftKey(attempt.kind),JSON.stringify({id:attempt.id,index:attempt.question.index,answer:selectedAnswer}));}catch{}
+  }
+  function getQuizDraft(){
+    try{
+      const draft=JSON.parse(localStorage.getItem(quizDraftKey(attempt.kind)));
+      if(draft?.id!==attempt.id||draft.index!==attempt.question.index)return null;
+      if(attempt.question.type==='short')return typeof draft.answer==='string'?draft.answer.slice(0,100):null;
+      if(Number.isInteger(draft.answer)&&draft.answer>=0&&draft.answer<attempt.question.options.length)return draft.answer;
+    }catch{}
+    return null;
+  }
   const practiceModes=[
     ['grammar','Ngữ pháp','Luyện thì, câu điều kiện, câu bị động và các cấu trúc thường gặp.','20 câu','exercise'],
     ['vocabulary','Từ vựng theo ngữ cảnh','Chọn từ, cụm động từ và thành ngữ phù hợp với câu.','20 câu','book'],
@@ -206,11 +230,14 @@
     ['recent','Từ vừa học','Luyện lại những thẻ bạn tự đánh giá gần đây nhất.','Tối đa 20 câu','spark'],
     ['learned','Từ đã học','Trộn các từ đã lưu để kiểm tra bạn còn nhớ bao nhiêu.','Tối đa 20 câu','cards']
   ];
-  function exercisePage(){
-    if(attempt&&attempt.kind!=='review')return quizPage();
-    const practiceCard=([key,title,description,count,symbol])=>`<button type="button" class="card practice-mode" data-start-quiz="${key}">
+  function exercisePage(saved){
+    const practiceCard=([key,title,description,count,symbol])=>{
+      const paused=saved.find(item=>item.kind===key);
+      return `<button type="button" class="card practice-mode" data-start-quiz="${key}">
       <span class="tool-icon">${icon(symbol)}</span><span class="practice-mode-copy"><strong>${title}</strong><span>${description}</span></span>
-      <span class="practice-mode-length">${count}</span><span class="practice-mode-arrow" aria-hidden="true">${icon('arrow')}</span></button>`;
+      <span class="practice-mode-length${paused?' practice-resume':''}">${paused?`Tiếp tục · Câu ${paused.completed+1}/${paused.total}`:count}</span>
+      <span class="practice-mode-arrow" aria-hidden="true">${icon('arrow')}</span></button>`;
+    };
     return heading('Luyện tập','Chọn kỹ năng cần luyện hoặc làm bài từ chính những thẻ bạn đã học.')+practiceNavigation()+`
       <section class="practice-section practice-personal"><div class="section-heading"><h2>Luyện từ của bạn</h2><a href="#flashcards" class="text-link">Mở Flashcard ↗</a></div>
         <div class="practice-grid">${personalModes.map(practiceCard).join('')}</div></section>
@@ -252,7 +279,7 @@
     try{localStorage.setItem(studyCardKey(),w.id);}catch{}
     const start=Math.floor(flashIndex/wordPageSize)*wordPageSize,end=Math.min(start+wordPageSize,list.length);
     $('flash-content').innerHTML=`<div class="flash-layout"><section><button class="flashcard ${flipped?'flipped':''}" data-action="flip" aria-label="${flipped?'Mặt nghĩa. Bấm để xem từ':'Lật thẻ để xem nghĩa'}"><span class="eyebrow">${flipped?(w.example?'NGHĨA & VÍ DỤ':'NGHĨA CỦA TỪ'):'BẠN CÓ NHỚ TỪ NÀY?'}</span><strong ${flipped?'':'lang="en"'}>${esc(flipped?w.meaning:w.word)}</strong><p>${esc(flipped?(w.example||w.gloss||''):w.pos)}</p></button><div class="flashcard-actions"><button id="flash-toggle" type="button" class="button ${flipped?'':'primary'}" data-action="flip">${icon('cards')} ${flipped?'Xem mặt từ':'Lật thẻ'}</button><button class="button" data-action="remember-no" ${!flipped?'disabled':''}>Ôn lại sớm</button><button class="button ${flipped?'primary':''}" data-action="remember-yes" ${!flipped?'disabled':''}>${icon('check')} Mình đã nhớ</button><button class="button" data-speak="${esc(w.word)}" aria-label="Nghe phát âm">${icon('volume')}</button></div><div class="row between"><button class="button ghost" data-action="flash-prev" aria-label="Thẻ trước">←</button><span class="deck-counter">Thẻ ${flashIndex+1} / ${list.length} · ${w.seen?'Đã học':'Từ mới'}${w.cefr?' · '+esc(w.cefr):''}</span><button class="button ghost" data-action="flash-next" aria-label="Thẻ sau">→</button></div><p class="privacy-note">Tự đánh giá để lên lịch ôn. Điểm XP được tính khi làm bài trắc nghiệm.</p></section><section class="card"><div class="section-heading"><h2>Trong bộ thẻ này</h2><span class="pill">${list.length} từ</span></div><div class="word-list">${list.slice(start,end).map((word,i)=>`<div class="word-row"><button data-flash-index="${start+i}" style="text-align:left;flex:1"><strong lang="en">${esc(word.word)}</strong><small>${esc(word.meaning)}</small></button><span class="word-state">${word.isDue?'Đến hạn':word.seen?'✓ Đã học':'Mới'}</span>${word.custom?`<button data-delete-word="${word.id}" aria-label="Xóa từ ${esc(word.word)}">${icon('close')}</button>`:''}</div>`).join('')}</div>${list.length>wordPageSize?`<div class="row between word-pages"><button class="button small ghost" data-flash-index="${start-wordPageSize}" ${start===0?'disabled':''} aria-label="Trang từ trước">←</button><span>${start+1}–${end} / ${list.length}</span><button class="button small ghost" data-flash-index="${end}" ${end===list.length?'disabled':''} aria-label="Trang từ sau">→</button></div>`:''}</section></div>`;}
-  function reviewPage(){if(attempt?.kind==='review')return quizPage();const seen=words.filter(w=>w.seen),due=seen.filter(w=>w.isDue);return heading('Ôn tập','Ôn bằng trắc nghiệm từ chính những flashcard bạn đã học.')+practiceNavigation()+(seen.length?`<div class="review-summary"><div class="card"><strong>${seen.length}</strong><span>Từ đã học</span></div><div class="card"><strong>${due.length}</strong><span>Từ đến hạn hôm nay</span></div><div class="card"><strong>${seen.filter(w=>w.level>=3).length}</strong><span>Từ đã củng cố nhiều lần</span></div></div><section class="feature-banner"><div><p class="eyebrow">LƯỢT ÔN DÀNH RIÊNG CHO BẠN</p><h2>${due.length?'Đã đến lúc gặp lại '+due.length+' từ.':'Bạn đã theo kịp lịch ôn.'}</h2><p>${due.length?'Ưu tiên từ đến hạn. Tối đa 20 câu mỗi lượt, có lời giải và lịch ôn tiếp theo.':'Bạn vẫn có thể luyện lại các từ đã học để củng cố thêm.'}</p></div><button class="button primary" data-start-quiz="review">${due.length?'Bắt đầu ôn tập':'Luyện thêm một lượt'} ${icon('arrow')}</button></section><section class="card"><div class="section-heading"><h2>Sổ từ đã học</h2><span class="pill">Lịch ôn cá nhân</span></div><div class="word-list">${[...seen].sort((a,b)=>a.due.localeCompare(b.due)).map(w=>`<div class="word-row"><div><strong>${esc(w.word)}</strong><small>${esc(w.meaning)}</small></div><span class="word-state">${w.isDue?'Ôn hôm nay':new Date(w.due+'T12:00:00+07:00').toLocaleDateString('vi-VN')}</span></div>`).join('')}</div></section>`:empty('Bắt đầu với một flashcard.','Học và tự đánh giá ít nhất một từ. Sổ tay sẽ tạo bài ôn từ những từ đó, không trộn từ bạn chưa học.','flashcards','Mở Flashcard'));}
+  function reviewPage(saved){const seen=words.filter(w=>w.seen),due=seen.filter(w=>w.isDue);return heading('Ôn tập','Ôn bằng trắc nghiệm từ chính những flashcard bạn đã học.')+practiceNavigation()+(seen.length?`<div class="review-summary"><div class="card"><strong>${seen.length}</strong><span>Từ đã học</span></div><div class="card"><strong>${due.length}</strong><span>Từ đến hạn hôm nay</span></div><div class="card"><strong>${seen.filter(w=>w.level>=3).length}</strong><span>Từ đã củng cố nhiều lần</span></div></div><section class="feature-banner"><div><p class="eyebrow">LƯỢT ÔN DÀNH RIÊNG CHO BẠN</p><h2>${due.length?'Đã đến lúc gặp lại '+due.length+' từ.':'Bạn đã theo kịp lịch ôn.'}</h2><p>${due.length?'Ưu tiên từ đến hạn. Tối đa 20 câu mỗi lượt, có lời giải và lịch ôn tiếp theo.':'Bạn vẫn có thể luyện lại các từ đã học để củng cố thêm.'}</p></div><button class="button primary" data-start-quiz="review">${saved?`Tiếp tục · Câu ${saved.completed+1}/${saved.total}`:due.length?'Bắt đầu ôn tập':'Luyện thêm một lượt'} ${icon('arrow')}</button></section><section class="card"><div class="section-heading"><h2>Sổ từ đã học</h2><span class="pill">Lịch ôn cá nhân</span></div><div class="word-list">${[...seen].sort((a,b)=>a.due.localeCompare(b.due)).map(w=>`<div class="word-row"><div><strong>${esc(w.word)}</strong><small>${esc(w.meaning)}</small></div><span class="word-state">${w.isDue?'Ôn hôm nay':new Date(w.due+'T12:00:00+07:00').toLocaleDateString('vi-VN')}</span></div>`).join('')}</div></section>`:empty('Bắt đầu với một flashcard.','Học và tự đánh giá ít nhất một từ. Sổ tay sẽ tạo bài ôn từ những từ đó, không trộn từ bạn chưa học.','flashcards','Mở Flashcard'));}
   function quizPage(){
     const q=attempt.question;
     if(!q)return '';
@@ -264,7 +291,7 @@
       <button class="quiz-option" data-answer="${index}" aria-pressed="false">${q.type==='true-false'?'':`<span class="option-letter">${'ABCD'[index]}</span>`}${esc(option)}</button>
     `).join('')}</div>`;
     const passage=q.passage?`<section class="card reading-passage" aria-labelledby="reading-title" lang="en"><h2 id="reading-title">${esc(q.passage.title)}</h2>${q.passage.paragraphs.map(text=>`<p>${esc(text)}</p>`).join('')}</section>`:'';
-    return `<div class="quiz-wrap${passage?' quiz-wrap-reading':''}"><header class="quiz-session-head"><h1>${title}</h1><div class="quiz-head"><span>Câu ${q.index} / ${q.total}</span><button class="text-link" data-action="quit-quiz">Kết thúc lượt này</button></div>
+    return `<div class="quiz-wrap${passage?' quiz-wrap-reading':''}"><header class="quiz-session-head"><button type="button" class="button small ghost quiz-back" data-action="quiz-back"><span aria-hidden="true">←</span> Quay lại</button><h1>${title}</h1><div class="quiz-head"><span>Câu ${q.index} / ${q.total}</span></div>
       <progress max="${q.total}" value="${q.index-1}" aria-label="Tiến độ bài tập"></progress></header>
       <div class="${passage?'reading-layout':''}">${passage}<section class="card quiz-card">
       <h2${passage?' lang="en"':''}>${esc(q.question)}</h2>${choices}
@@ -514,14 +541,14 @@
         startingQuiz=true;b.disabled=true;
         const version=routeVersion,kind=b.dataset.startQuiz;
         try{
-          const data=await api('quiz',{kind});
+          const data=await api('quiz',{kind,resume:true});
           if(version!==routeVersion||screen!=='app-shell')return;
-          attempt={...data,kind};selectedAnswer=null;answerResult=null;
-          $('main-content').innerHTML=quizPage();window.scrollTo(0,0);focusTitle($('main-content'));
+          attempt={...data,kind};selectedAnswer=getQuizDraft();answerResult=null;
+          $('main-content').innerHTML=quizPage();restoreQuizState();window.scrollTo(0,0);focusTitle($('main-content'));
         }finally{startingQuiz=false;if(b.isConnected)b.disabled=false;}
         return;
       }
-      if(b.dataset.answer!==undefined){if(answerResult||grading)return;selectedAnswer=Number(b.dataset.answer);document.querySelectorAll('[data-answer]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));$('grade-button').disabled=false;return;}
+      if(b.dataset.answer!==undefined){if(answerResult||grading)return;selectedAnswer=Number(b.dataset.answer);saveQuizDraft();document.querySelectorAll('[data-answer]').forEach(el=>el.setAttribute('aria-pressed',String(el===b)));$('grade-button').disabled=false;return;}
       if(b.dataset.rankPeriod){rankPeriod=b.dataset.rankPeriod;return renderRoute();}
       if(b.dataset.aiPrompt){if(!localTutor&&!aiConfigured){toast('Agen AI chưa được kết nối. Bạn có thể dùng Công cụ AI để ghép prompt.');return;}$('chat-input').value=b.dataset.aiPrompt;$('chat-input').focus();return;}
       if(b.dataset.chatId){
@@ -615,9 +642,25 @@
       }
       if(action==='flash-next'||action==='flash-prev'){const list=filteredWords();flashIndex=(flashIndex+(action==='flash-next'?1:-1)+list.length)%list.length;flipped=false;renderFlash();}
       if(action==='remember-yes'||action==='remember-no'){if(!flipped)return;b.disabled=true;const w=filteredWords()[flashIndex];const saved=await api('study',{id:w.id,remembered:action==='remember-yes'});if(saved.progress)Object.assign(w,saved.progress);else words=await loadFlashcards();flashIndex=(flashIndex+1)%Math.max(1,filteredWords().length);flipped=false;if($('flash-content'))renderFlash();toast(action==='remember-yes'?'Đã lưu. Hẹn gặp lại từ này ở lượt ôn sau.':'Đã đưa từ vào lượt ôn sớm.');}
-      if(action==='quit-quiz'){if(!confirm('Kết thúc lượt này? Điểm các câu đã làm vẫn được giữ.'))return;attempt=null;renderRoute();}
-      if(action==='grade'){if(!hasAnswer()||answerResult||grading)return;b.disabled=true;grading=true;const input=$('short-answer');if(input)input.readOnly=true;const a=attempt;try{const result=await api('answer',{id:a.id,index:a.question.index,answer:selectedAnswer});if(attempt!==a)return;answerResult=result;}finally{grading=false;if(b.isConnected)b.disabled=false;if(input?.isConnected)input.readOnly=!!answerResult;}if(attempt===a)restoreQuizState();}
-      if(action==='next-question'){if(answerResult.next){attempt.question=answerResult.next;answerResult=null;selectedAnswer=null;$('main-content').innerHTML=quizPage();}else{const r=answerResult;const kind=attempt.kind;attempt=null;answerResult=null;selectedAnswer=null;$('main-content').innerHTML=`<div class="quiz-wrap"><div class="card quiz-result"><div class="result-medal">✧</div><p class="eyebrow">THÊM MỘT BƯỚC TIẾN</p><h1>Bạn đã hoàn thành lượt học!</h1><div class="score">${r.score} / ${r.total}</div><p class="subtext">câu trả lời đúng · +${r.earned} XP</p><p>${r.score===r.total?'Bạn đã nắm rất tốt. Hãy thử dùng từ trong câu của riêng mình.':'Mỗi lỗi sai chỉ ra một điều cần ôn. Cứ tiến thêm từng chút nhé.'}</p><div class="row wrap" style="justify-content:center"><button class="button primary" data-start-quiz="${kind}">Luyện lượt mới</button><button class="button" data-route="${kind==='review'?'review':'exercises'}">Chọn bài khác</button></div></div></div>`;}window.scrollTo(0,0);focusTitle(attempt?document.querySelector('.quiz-card'):$('main-content'));}
+      if(action==='quiz-back'){attempt=null;answerResult=null;selectedAnswer=null;return renderRoute();}
+      if(action==='grade'){
+        if(!hasAnswer()||answerResult||grading)return;
+        b.disabled=true;grading=true;
+        const input=$('short-answer'),a=attempt,key=quizDraftKey(attempt.kind);
+        if(input)input.readOnly=true;
+        try{
+          savingAnswer=api('answer',{id:a.id,index:a.question.index,answer:selectedAnswer});
+          const result=await savingAnswer;
+          try{localStorage.removeItem(key);}catch{}
+          if(attempt!==a)return;
+          answerResult=result;
+        }catch(error){
+          if(attempt===a&&(error.status===404||error.status===409)){attempt=null;answerResult=null;selectedAnswer=null;renderRoute();}
+          throw error;
+        }finally{savingAnswer=undefined;grading=false;if(b.isConnected)b.disabled=false;if(input?.isConnected)input.readOnly=!!answerResult;}
+        if(attempt===a)restoreQuizState();
+      }
+      if(action==='next-question'){if(answerResult.next){attempt.question=answerResult.next;answerResult=null;selectedAnswer=null;$('main-content').innerHTML=quizPage();}else{const r=answerResult;const kind=attempt.kind;attempt=null;answerResult=null;selectedAnswer=null;$('main-content').innerHTML=`<div class="quiz-wrap"><div class="card quiz-result"><div class="result-medal">✧</div><p class="eyebrow">THÊM MỘT BƯỚC TIẾN</p><h1>Bạn đã hoàn thành lượt học!</h1><div class="score">${r.score} / ${r.total}</div><p class="subtext">câu trả lời đúng · +${r.earned} XP</p><p>${r.score===r.total?'Bạn đã nắm rất tốt. Hãy thử dùng từ trong câu của riêng mình.':'Mỗi lỗi sai chỉ ra một điều cần ôn. Cứ tiến thêm từng chút nhé.'}</p><div class="row wrap" style="justify-content:center"><button class="button primary" data-start-quiz="${kind}">Làm bài tiếp theo →</button><button class="button" data-action="quiz-back">← Quay lại danh sách</button></div></div></div>`;}window.scrollTo(0,0);focusTitle(attempt?document.querySelector('.quiz-card'):$('main-content'));}
       if(action==='copy-translation')await copy($('translation-result').value);
     }catch(e){toast(e.message);if(b.isConnected)b.disabled=false;}
   });
@@ -631,6 +674,7 @@
   document.addEventListener('input',e=>{
     if(e.target.id==='short-answer'&&!answerResult&&!grading){
       selectedAnswer=e.target.value;
+      saveQuizDraft();
       $('grade-button').disabled=!hasAnswer();
       return;
     }if(e.target.closest('#prompt-form'))updatePrompt();if(e.target.id==='word-search'){search=e.target.value;flashIndex=0;flipped=false;renderFlash();}if(e.target.id==='translation-source'){$('translation-count').textContent=e.target.value.length+' / 600 ký tự';translationController?.abort();$('translation-result').value='';$('copy-translation').disabled=true;$('translation-status').textContent='';}});

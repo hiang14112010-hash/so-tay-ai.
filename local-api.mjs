@@ -1,6 +1,6 @@
 import {exercises} from './learning-data.mjs?v=2';
 import {vocabularyOn} from './daily-vocabulary.mjs?v=1';
-import {practiceChoices,practiceShort,practiceTrueFalse,grammarChoices,vocabularyChoices,readingPassages} from './practice-data.mjs?v=2';
+import {practiceChoices,practiceShort,practiceTrueFalse,grammarChoices,vocabularyChoices,readingPassages} from './practice-data.mjs?v=3';
 import {addTestProgress,testNames,testPassword} from './test-accounts.mjs?v=4';
 import {loadBrowserVocabulary} from './expanded-vocabulary.mjs?v=1';
 
@@ -16,9 +16,19 @@ function shuffle(list){
   }
   return shuffled;
 }
-const banks={exercise:[...exercises,...practiceChoices],grammar:grammarChoices,vocabulary:vocabularyChoices,short:practiceShort,'true-false':practiceTrueFalse};
+const banks={exercise:[...exercises,...practiceChoices,...grammarChoices,...vocabularyChoices],grammar:grammarChoices,vocabulary:vocabularyChoices,short:practiceShort,'true-false':practiceTrueFalse};
 const wordPracticeKinds=['recent','learned','review'];
 const roundSize=20;
+function nextRound(pool,count,previousIds,usedIds){
+  const previous=new Set(previousIds);
+  const used=new Set(usedIds??previousIds);
+  const fresh=pool.filter(item=>!used.has(item.id));
+  const repeated=pool.filter(item=>used.has(item.id));
+  const selected=[...fresh.filter(item=>!previous.has(item.id)),...fresh.filter(item=>previous.has(item.id)),
+    ...repeated.filter(item=>!previous.has(item.id)),...repeated.filter(item=>previous.has(item.id))].slice(0,count);
+  const rotation=fresh.length<=count?selected.filter(item=>used.has(item.id)).map(item=>item.id):[...used,...selected.map(item=>item.id)];
+  return {selected,rotation};
+}
 function wordQuestion(word,index,distractors,kind){
   const explanation=`${word.word}: ${word.meaning}. ${word.example||word.gloss||''}`.trim();
   const id=word.id,item='review:'+word.id;
@@ -228,19 +238,27 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
       const resumeId=url.searchParams.get('resume');
       const resume=words.some(word=>word.id===resumeId)||!!(loadExpansion&&resumeId?.startsWith('dict-')&&(await loadExpansion()).byId.has(resumeId));
       return {dailyWord,resume,xp:awards.reduce((n,a)=>n+a.xp,0),today:awards.filter(a=>a.day===day()).length,streak,learned:learned.length,due:learned.filter(w=>w.isDue).length,week:Array.from({length:7},(_,i)=>({day:day(i-6),xp:awards.filter(a=>a.day===day(i-6)).reduce((n,a)=>n+a.xp,0)}))};
+    }else if(route==='quiz'&&verb==='GET'){
+      const latest=new Map(state.attempts.filter(attempt=>attempt.userId===uid).map(attempt=>[attempt.kind,attempt]));
+      return {attempts:[...latest.values()].filter(attempt=>attempt.position<attempt.questions.length).map(attempt=>({kind:attempt.kind,completed:attempt.position,total:attempt.questions.length}))};
     }else if(route==='quiz'){
       if(!Object.hasOwn(banks,b.kind)&&b.kind!=='reading'&&!wordPracticeKinds.includes(b.kind))throw fail('Loại bài tập không hợp lệ.');
-      let questions,passages;
+      const latest=new Map(state.attempts.filter(attempt=>attempt.userId===uid).map(attempt=>[attempt.kind,attempt]));
+      const last=latest.get(b.kind);
+      if(b.resume===true&&last&&last.position<last.questions.length)return {id:last.id,question:next(last)};
+      let questions,passages,rotation;
       if(b.kind==='reading'){
-        const last=[...state.attempts].reverse().find(attempt=>attempt.userId===uid&&attempt.kind==='reading');
-        const previousIds=new Set((last?.passages??(last?.passage?[last.passage]:[])).map(passage=>passage.id));
-        const available=shuffle(readingPassages);
-        const selected=[...available.filter(reading=>!previousIds.has(reading.passage.id)),...available.filter(reading=>previousIds.has(reading.passage.id))].slice(0,3);
+        const previousIds=(last?.passages??(last?.passage?[last.passage]:[])).map(passage=>passage.id);
+        const round=nextRound(shuffle(readingPassages.map(reading=>({...reading,id:reading.passage.id}))),3,previousIds,last?.rotation);
+        const selected=round.selected;
+        rotation=round.rotation;
         passages=selected.map(reading=>reading.passage);
         questions=selected.flatMap(({passage,questions:items})=>items.map(question=>({...question,item:question.id,passageId:passage.id})));
       }else if(Object.hasOwn(banks,b.kind)){
-        questions=shuffle(banks[b.kind]).slice(0,roundSize).map(question=>{
-          if(b.kind!=='grammar'&&b.kind!=='vocabulary')return {...question,item:question.id};
+        const round=nextRound(shuffle(banks[b.kind]),roundSize,last?.questions.map(question=>question.id)??[],last?.rotation);
+        rotation=round.rotation;
+        questions=round.selected.map(question=>{
+          if(!question.id.startsWith('grammar-')&&!question.id.startsWith('vocabulary-'))return {...question,item:question.id};
           const options=shuffle(question.options);
           return {...question,item:question.id,options,correct:options.indexOf(question.options[question.correct])};
         });
@@ -254,13 +272,15 @@ export function createLocalAPI({read,write,session,crypto=globalThis.crypto,now=
           selected.sort((a,b)=>(recency.get(b.id)??0)-(recency.get(a.id)??0));
         }
         if(b.kind==='review')selected.sort((a,b)=>Number(b.isDue)-Number(a.isDue));
+        if(b.kind==='learned')selected=nextRound(selected,roundSize,last?.questions.map(question=>question.id)??[]).selected;
         const pool=shuffle([...words,...expanded]);
         questions=selected.slice(0,roundSize).map((word,index)=>wordQuestion(word,index,[...pool.slice(index*10,index*10+10),...pool.slice(0,10)],b.kind));
       }
-      const a={id:uuid(),userId:uid,kind:b.kind,questions,position:0,score:0,earned:0,expires:now()+3600000,...(passages?{passages}:{})};
-      state.attempts=state.attempts.filter(a=>a.expires>now()).slice(-49);state.attempts.push(a);result={id:a.id,question:next(a)};dirty=true;
+      const a={id:uuid(),userId:uid,kind:b.kind,questions,position:0,score:0,earned:0,...(passages?{passages}:{}),...(rotation?{rotation}:{})};
+      latest.set(b.kind,a);
+      state.attempts=[...state.attempts.filter(attempt=>attempt.userId!==uid),...latest.values()];result={id:a.id,question:next(a)};dirty=true;
     }else if(route==='answer'){
-      const a=state.attempts.find(a=>a.id===b.id&&a.userId===uid&&a.expires>now());if(!a)throw fail('Lượt làm bài đã hết hạn.',404);
+      const a=state.attempts.find(a=>a.id===b.id&&a.userId===uid);if(!a)throw fail('Lượt làm bài không còn khả dụng. Hãy mở lại danh sách bài tập.',404);
       const q=a.questions[a.position];if(!q||b.index!==a.position+1)throw fail('Câu này đã được chấm. Hãy chuyển sang câu tiếp theo.',409);
       let correct,answerDetails;
       if(q.type==='short'){

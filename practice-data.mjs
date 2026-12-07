@@ -49,7 +49,19 @@ export const grammarChoices=choices('grammar',[
   ['Although the room was small, ___ comfortable.','it was',['but it was','because it was','so was it'],'Although đã nối hai ý đối lập. Mệnh đề chính dùng it was.'],
   ['The teacher asked me ___ the door.','to close',['close','closed','closing'],'Cấu trúc ask someone to do something.'],
   ['You haven’t seen my keys, ___?','have you',['haven’t you','do you','did you'],'Mệnh đề phủ định haven’t đi với đuôi khẳng định have you.'],
-  ['Not only ___ the report, but she also checked every figure.','did she write',['she wrote','she did write','wrote she'],'Not only ở đầu mệnh đề dẫn đến đảo trợ động từ did lên trước chủ ngữ.']
+  ['Not only ___ the report, but she also checked every figure.','did she write',['she wrote','she did write','wrote she'],'Not only ở đầu mệnh đề dẫn đến đảo trợ động từ did lên trước chủ ngữ.'],
+  ['Neither of these keys ___ the front door.','opens',['open it','opening','are opening'],'Neither of these keys được hiểu là không chìa nào trong hai chìa, nên dùng opens ở đây.'],
+  ['My brother and I made the cake by ___.','ourselves',['ours','our','us'],'By ourselves nghĩa là tự chúng tôi làm.'],
+  ['This is ___ first time I’ve tried kayaking.','the',['a','an','some'],'Dùng the với số thứ tự khi nói đến một lần cụ thể, như the first time.'],
+  ['The room is too noisy ___ here.','to study',['studying','study','to studying'],'Dùng too + tính từ + to + động từ.'],
+  ['We’ll leave as soon as the rain ___.','stops',['will stop','would stop','stopped'],'Sau as soon as dùng hiện tại đơn để chỉ thời điểm trong tương lai trong câu này.'],
+  ['He ___ be at home. I just saw him at the airport.','can’t',['must','should likely','has to'],'Can’t thể hiện suy luận rằng việc anh ấy đang ở nhà là không thể.'],
+  ['I wish I ___ how to fix this computer.','knew',['know','will know','have known'],'Dùng wish + quá khứ đơn cho điều mong muốn trái với hiện tại.'],
+  ['It took us an hour ___ the room.','to paint',['painting','painted','paint'],'Cấu trúc It takes someone time to do something.'],
+  ['My phone needs ___. The screen is cracked.','repairing',['repair','to repairing','repaired it'],'Need + V-ing có nghĩa là cần được làm, như needs repairing.'],
+  ['She is the ___ runner on the team.','fastest',['faster','most fast','fastly'],'So sánh nhất của fast là fastest.'],
+  ['If I had checked the time, I ___ the train.','wouldn’t have missed',['won’t miss','don’t miss','didn’t miss'],'Điều kiện trái với quá khứ dùng if + had + quá khứ phân từ, rồi would have + quá khứ phân từ.'],
+  ['Hardly ___ down when the bell rang.','had we sat',['we had sat','did we sat','had sat we'],'Hardly đứng đầu câu đi với đảo ngữ, thường theo mẫu Hardly had … when ….']
 ]);
 
 export const vocabularyChoices=choices('vocabulary',[
@@ -82,7 +94,19 @@ export const vocabularyChoices=choices('vocabulary',[
   ['The report was ___, covering every step of the process.','comprehensive',['brief','ambiguous','optional'],'Comprehensive nghĩa là toàn diện, bao quát đầy đủ.'],
   ['“We need a viable alternative.” Từ “viable” nghĩa là gì?','Khả thi',['Phức tạp','Có sẵn miễn phí','Đã được thử nghiệm'],'Viable là có khả năng thực hiện hoặc vận hành thành công.'],
   ['His explanation was ___: each step followed logically from the previous one.','coherent',['contradictory','fragmented','irrelevant'],'Coherent nghĩa là mạch lạc và có trình tự hợp lý.'],
-  ['The medicine can ___ the symptoms, but it cannot cure the illness.','alleviate',['trigger','measure','prolong'],'Alleviate symptoms nghĩa là làm dịu hoặc giảm bớt triệu chứng.']
+  ['The medicine can ___ the symptoms, but it cannot cure the illness.','alleviate',['trigger','measure','prolong'],'Alleviate symptoms nghĩa là làm dịu hoặc giảm bớt triệu chứng.'],
+  ['Please ___ me to call the dentist tomorrow.','remind',['remember','notice','recognise'],'Remind someone to do something nghĩa là nhắc người đó làm việc gì.'],
+  ['“I came across an old photo.” Người nói tìm thấy ảnh như thế nào?','Tình cờ thấy',['Đặt mua','Tự chụp','Được nhờ đi tìm'],'Come across nghĩa là tình cờ gặp hoặc nhìn thấy.'],
+  ['We agreed to ___ the meeting until next week.','put off',['bring up','carry out','get through'],'Put off nghĩa là hoãn sang lúc khác.'],
+  ['We can’t ___ a new computer this month. It costs too much.','afford',['charge','owe','earn'],'Afford là có đủ tiền để mua hoặc chi trả.'],
+  ['The glass is ___. Please wrap it carefully.','fragile',['flexible','waterproof','transparent'],'Fragile mô tả đồ dễ vỡ hoặc dễ hỏng.'],
+  ['Use a ___ source before sharing the news.','reliable',['random','temporary','confusing'],'Reliable nghĩa là đáng tin cậy.'],
+  ['“The town is prone to flooding.” Từ “prone” nghĩa là gì?','Dễ gặp phải',['Được bảo vệ khỏi','Có kế hoạch ngăn','Vừa thoát khỏi'],'Prone to nghĩa là dễ bị hoặc có xu hướng gặp điều gì.'],
+  ['I couldn’t ___ what she was saying. The room was too noisy.','make out',['fill out','hand out','work on'],'Make out nghĩa là nghe, nhìn hoặc hiểu được khi hơi khó nhận ra.'],
+  ['The jacket is a little loose. Do you have a smaller ___?','size',['style','receipt','colour'],'Trong cửa hàng quần áo, size là cỡ hoặc kích thước.'],
+  ['The staff will ___ regular checks to make sure the equipment is safe.','carry out',['run into','put down','turn away'],'Carry out a check nghĩa là tiến hành kiểm tra.'],
+  ['“The two accounts differ substantially.” Từ “substantially” diễn tả mức độ nào?','Khác đáng kể',['Khác một chút','Giống hệt','Khác theo cùng một hướng'],'Substantially nghĩa là đáng kể hoặc ở mức lớn.'],
+  ['The fabric ___ heat, so it helps keep you warm.','retains',['releases','reflects away','removes'],'Retain nghĩa là giữ lại. Retain heat là giữ nhiệt.']
 ]);
 
 export const practiceShort=[
@@ -113,7 +137,19 @@ export const practiceShort=[
   ['Viết dạng so sánh nhất của “good”, không kèm the.',['best'],'Good có dạng so sánh hơn better và so sánh nhất best.'],
   ['Viết động từ bắt đầu bằng r có nghĩa là “giảm bớt”.',['reduce'],'Reduce nghĩa là giảm số lượng, mức độ hoặc kích thước.'],
   ['Điền một từ: “My bag is heavier ___ yours.”',['than'],'Than nối hai đối tượng khi so sánh hơn.'],
-  ['Viết dạng quá khứ đơn của “teach”.',['taught'],'Teach có dạng quá khứ đơn bất quy tắc là taught.']
+  ['Viết dạng quá khứ đơn của “teach”.',['taught'],'Teach có dạng quá khứ đơn bất quy tắc là taught.'],
+  ['Viết dạng quá khứ phân từ của “break”.',['broken'],'Break, broke, broken là ba dạng thông dụng.'],
+  ['Điền giới từ: “The keys belong ___ Anna.”',['to'],'Belong to nghĩa là thuộc về ai.'],
+  ['Điền một từ: “Look ___ the word in a dictionary.”',['up'],'Look up a word nghĩa là tra từ.'],
+  ['Viết dạng số nhiều của “foot”.',['feet'],'Số nhiều của foot là feet.'],
+  ['Điền mạo từ: “She waited for ___ hour.”',['an'],'Hour bắt đầu bằng âm nguyên âm nên dùng an.'],
+  ['Viết dạng V-ing của “run”.',['running'],'Gấp đôi phụ âm n cuối rồi thêm -ing.'],
+  ['Điền từ chỉ lý do bắt đầu bằng b: “I left ___ I was tired.”',['because'],'Because dùng để giới thiệu lý do.'],
+  ['Viết dạng quá khứ đơn của “leave”.',['left'],'Leave có dạng quá khứ đơn là left.'],
+  ['Điền giới từ: “The book was written ___ her.”',['by'],'By giới thiệu người thực hiện hành động trong câu bị động.'],
+  ['Viết từ tiếng Anh bắt đầu bằng d có nghĩa là “từ điển”.',['dictionary'],'Dictionary là từ điển.'],
+  ['Điền một từ: “She is good ___ solving puzzles.”',['at'],'Good at nghĩa là giỏi về một việc hay lĩnh vực.'],
+  ['Viết dạng so sánh hơn của “bad”.',['worse'],'Bad, worse, worst là ba cấp độ so sánh bất quy tắc.']
 ].map(([question,acceptedAnswers,explanation],index)=>({
   id:'short-'+(index+1),type:'short',question,acceptedAnswers,explanation
 }));
@@ -144,7 +180,21 @@ export const practiceTrueFalse=[
   ['“I look forward to meet you” dùng đúng dạng động từ.',false,'To trong look forward to là giới từ. Dùng meeting sau to.'],
   ['“A receipt” và “a recipe” cùng có nghĩa là hóa đơn.',false,'Receipt là hóa đơn. Recipe là công thức nấu ăn.'],
   ['Trong “The work was completed yesterday”, chủ ngữ nhận hành động.',true,'Was completed là dạng bị động ở quá khứ đơn.'],
-  ['“The meeting has been postponed” nghĩa là cuộc họp đã được dời lịch.',true,'Postpone nghĩa là hoãn sang một thời điểm muộn hơn.']
+  ['“The meeting has been postponed” nghĩa là cuộc họp đã được dời lịch.',true,'Postpone nghĩa là hoãn sang một thời điểm muộn hơn.'],
+  ['“I am agree with you” đúng ngữ pháp.',false,'Agree là động từ. Dùng I agree with you.'],
+  ['Câu “They live next door” có thể nói về hàng xóm.',true,'Next door nghĩa là ở nhà hoặc phòng kế bên.'],
+  ['“A piece of advice” là cách đếm một lời khuyên.',true,'Advice không đếm được. Có thể đếm bằng a piece of advice.'],
+  ['“Buy” có quá khứ đơn là “buyed”.',false,'Quá khứ đơn của buy là bought.'],
+  ['“She sings well” dùng “well” để bổ nghĩa cho động từ.',true,'Well là trạng từ chỉ cách cô ấy hát.'],
+  ['“During two hours” là cách dùng thông thường để nói kéo dài hai giờ.',false,'Dùng for two hours để chỉ khoảng thời gian kéo dài.'],
+  ['“Pick someone up” có thể nghĩa là đến đón ai.',true,'Ví dụ I’ll pick you up at the station.'],
+  ['“If I were you” dùng để đưa ra lời khuyên trong tình huống giả định.',true,'If I were you, I would … nghĩa là nếu tôi ở vị trí của bạn, tôi sẽ …'],
+  ['“Sensitive” và “sensible” luôn cùng nghĩa.',false,'Sensitive là nhạy cảm. Sensible là hợp lý hoặc biết suy xét.'],
+  ['“The books are on the shelf” hòa hợp chủ ngữ và động từ.',true,'Books là số nhiều nên dùng are.'],
+  ['“I have been waiting since an hour” dùng đúng giới từ.',false,'An hour là khoảng thời gian. Dùng for an hour.'],
+  ['“I would rather stay home” dùng động từ nguyên mẫu sau rather.',true,'Trong cấu trúc would rather + động từ, dùng stay.'],
+  ['“Luggage” thường có dạng số nhiều “luggages”.',false,'Luggage là danh từ không đếm được, thường không thêm -s.'],
+  ['“The two plans are similar” nghĩa là hai kế hoạch giống nhau ở một số điểm.',true,'Similar nghĩa là tương tự, có những điểm giống nhau.']
 ].map(([question,answer,explanation],index)=>({
   id:'true-false-'+(index+1),type:'true-false',question,options:['Đúng','Sai'],correct:answer?0:1,explanation
 }));
