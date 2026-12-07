@@ -201,8 +201,23 @@
     finally{clearTimeout(loading);if(version===routeVersion){main.inert=false;main.removeAttribute('aria-busy');}}
   }
   let dailyWords=[],dailyIndex=0,dailyDate='';
+  const dailyWordParts={noun:'Danh từ',verb:'Động từ',adjective:'Tính từ',adverb:'Trạng từ',pronoun:'Đại từ',
+    preposition:'Giới từ',conjunction:'Liên từ',interjection:'Thán từ',determiner:'Từ hạn định',article:'Mạo từ',number:'Số từ'};
   function dailyWordKey(){return 'so-tay-ai-daily-word:'+location.pathname+':'+user.id;}
-  function dailyWordContent(w){return `<p class="eyebrow">MỘT TỪ HAY CHO HÔM NAY</p><div class="word-heading"><h2 lang="en">${esc(w.word)}</h2><button class="icon-button" data-speak="${esc(w.word)}" aria-label="Nghe phát âm ${esc(w.word)}">${icon('volume')}</button></div><span class="word-pos">${esc(w.pos)}</span><p class="meaning">${esc(w.meaning)}</p>${w.example||w.gloss?`<p class="sentence" lang="en">${esc(w.example||w.gloss)}</p>`:''}<div class="row wrap"><button class="text-link" data-open-word="${w.id}">Khám phá trong Flashcard ↗</button>${dailyWords.length>1?'<button type="button" class="button small ghost" data-action="next-daily-word">Biết rồi, đổi từ →</button>':''}</div>`;}
+  function dailyWordContent(w){return `
+    <p class="eyebrow">Từ vựng hôm nay</p>
+    <div class="word-heading">
+      <h2 lang="en">${esc(w.word)}</h2>
+      <button class="icon-button" data-speak="${esc(w.word)}" aria-label="Nghe phát âm ${esc(w.word)}">${icon('volume')}</button>
+    </div>
+    <span class="word-pos">${esc(dailyWordParts[w.pos]??w.pos)}</span>
+    <p class="meaning">${esc(w.meaning)}</p>
+    ${w.example||w.gloss?`<p class="sentence" lang="en">${esc(w.example||w.gloss)}</p>`:''}
+    <div class="daily-word-actions">
+      <button type="button" class="text-link" data-open-word="${w.id}">Mở Flashcard ${icon('diagonal')}</button>
+      ${dailyWords.length>1?`<button type="button" class="button small daily-word-next" data-action="next-daily-word">Xem từ khác ${icon('arrow')}</button>`:''}
+    </div>`;
+  }
   function pickDailyWord(stats){
     dailyWords=stats.dailyWords??[stats.dailyWord];
     dailyDate=stats.dailyDate;
