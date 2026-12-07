@@ -15,6 +15,76 @@ export const practiceChoices=[
   id:'choice-'+(index+1),question,options,correct,explanation
 }));
 
+const choices=(prefix,items)=>items.map(([question,answer,distractors,explanation],index)=>({
+  id:`${prefix}-${index+1}`,question,options:[answer,...distractors],correct:0,explanation
+}));
+
+export const grammarChoices=choices('grammar',[
+  ['My parents usually ___ to work by bus.','go',['goes','are going','went'],'Thói quen dùng hiện tại đơn. My parents là số nhiều nên dùng go.'],
+  ['Listen! Someone ___ at the door.','is knocking',['knock','knocked','has knocked yesterday'],'Listen! hướng sự chú ý đến hành động đang diễn ra.'],
+  ['There ___ a laptop and two books on the desk.','is',['are being','be','have'],'Danh từ đầu tiên sau there là a laptop, nên dùng there is.'],
+  ['She ___ her homework before dinner yesterday.','finished',['finishes','has finished','is finishing'],'Yesterday là mốc đã kết thúc nên dùng quá khứ đơn.'],
+  ['While I was cooking, the phone ___.','rang',['rings','is ringing','has rung'],'Tiếng chuông xen vào hành động đang diễn ra ở quá khứ.'],
+  ['I ___ this book twice so far.','have read',['read yesterday','am reading','will read'],'So far nghĩa là tính đến hiện tại. Hai lần đã đọc được diễn đạt bằng hiện tại hoàn thành.'],
+  ['They have known each other ___ 2022.','since',['for','during','until'],'Since đi với mốc bắt đầu, còn for đi với khoảng thời gian.'],
+  ['If it rains tomorrow, we ___ indoors.','will stay',['would stay','stayed','would have stayed'],'Điều kiện có thể xảy ra trong tương lai dùng if + hiện tại đơn và will + động từ.'],
+  ['If I ___ more time, I would learn another language.','had',['have','will have','am having'],'Điều kiện giả định ở hiện tại dùng if + quá khứ đơn.'],
+  ['The windows ___ every Friday.','are cleaned',['clean','were cleaning','is cleaned'],'The windows nhận hành động. Bị động ở hiện tại số nhiều dùng are cleaned.'],
+  ['The parcel ___ yesterday morning.','was delivered',['has delivered','is delivered','were delivered'],'Quá khứ đơn bị động với chủ ngữ số ít dùng was delivered.'],
+  ['The person ___ helped me was a neighbour.','who',['where','whose','when'],'Who thay cho người và là chủ ngữ của helped.'],
+  ['That is the café ___ we first met.','where',['who','whose','what'],'Where thay cho nơi chốn. We first met đã có chủ ngữ và động từ.'],
+  ['The girl ___ backpack is blue is my cousin.','whose',['who','which','where'],'Whose thể hiện quan hệ sở hữu giữa the girl và backpack.'],
+  ['She enjoys ___ novels on the train.','reading',['read','to reading','has read'],'Sau enjoy dùng động từ dạng V-ing.'],
+  ['We decided ___ a later train.','to take',['taking','take','took'],'Sau decide dùng to + động từ nguyên mẫu.'],
+  ['My grandparents used to ___ near the sea.','live',['living','lived','to live'],'Used to + động từ nguyên mẫu nói về thói quen hay trạng thái trong quá khứ.'],
+  ['You ___ bring a pen. We have some here.','don’t have to',['mustn’t','can’t','haven’t'],'Don’t have to diễn tả việc không bắt buộc. Mustn’t diễn tả điều bị cấm.'],
+  ['Passengers ___ open the door while the train is moving.','mustn’t',['don’t have to','needn’t','would rather'],'Mustn’t diễn tả lệnh cấm. Needn’t và don’t have to chỉ sự không bắt buộc.'],
+  ['I need ___ information before I decide.','some',['a few','many','several'],'Information là danh từ không đếm được, dùng với some.'],
+  ['The revised text contains ___ errors than the first draft.','fewer',['less','fewest','much'],'Errors là danh từ đếm được số nhiều. Dạng so sánh là fewer errors.'],
+  ['This route is ___ than the one we took yesterday.','shorter',['shortest','more short','short'],'Tính từ ngắn short thêm -er ở dạng so sánh hơn.'],
+  ['I’m not tall ___ to reach the top shelf.','enough',['too','so','much'],'Enough đứng sau tính từ trong cấu trúc adjective + enough + to.'],
+  ['Do you know where ___?','the station is',['is the station','does the station be','the station does'],'Câu hỏi gián tiếp dùng trật tự chủ ngữ rồi đến động từ.'],
+  ['By the time I arrived, the meeting ___ already started.','had',['has','is','was'],'Quá khứ hoàn thành diễn tả cuộc họp bắt đầu trước thời điểm tôi đến.'],
+  ['The box was ___ heavy that I couldn’t lift it.','so',['such','too','enough'],'Cấu trúc so + tính từ + that chỉ kết quả.'],
+  ['Although the room was small, ___ comfortable.','it was',['but it was','because it was','so was it'],'Although đã nối hai ý đối lập. Mệnh đề chính dùng it was.'],
+  ['The teacher asked me ___ the door.','to close',['close','closed','closing'],'Cấu trúc ask someone to do something.'],
+  ['You haven’t seen my keys, ___?','have you',['haven’t you','do you','did you'],'Mệnh đề phủ định haven’t đi với đuôi khẳng định have you.'],
+  ['Not only ___ the report, but she also checked every figure.','did she write',['she wrote','she did write','wrote she'],'Not only ở đầu mệnh đề dẫn đến đảo trợ động từ did lên trước chủ ngữ.']
+]);
+
+export const vocabularyChoices=choices('vocabulary',[
+  ['“You are right.” Từ “right” nghĩa là gì?','Đúng',['Bên phải','Quyền lợi','Ngay lập tức'],'Right là tính từ nghĩa là đúng trong cấu trúc You are right.'],
+  ['I forgot my pen. Can I ___ yours for a minute?','borrow',['lend','return','deliver'],'Borrow là mượn của người khác. Lend là cho người khác mượn.'],
+  ['Please keep the ___ in case you need to return the shirt.','receipt',['recipe','menu','ticket'],'Receipt là hóa đơn mua hàng. Recipe là công thức nấu ăn.'],
+  ['“My alarm goes off at six.” Chuông làm gì vào lúc sáu giờ?','Reo',['Tắt','Hỏng','Chạy chậm lại'],'Go off nói về chuông hoặc báo động nghĩa là reo.'],
+  ['We need to ___ a decision by Friday.','make',['do','take away','put'],'Make a decision là cụm từ thường dùng với nghĩa đưa ra quyết định.'],
+  ['The flight was ___ because of fog. We left two hours later.','delayed',['cancelled','finished','advanced'],'Delayed nghĩa là bị chậm. Chuyến bay vẫn cất cánh sau đó.'],
+  ['“The instructions were vague.” Từ “vague” nghĩa là gì?','Mơ hồ',['Chi tiết','Sai chính tả','Khẩn cấp'],'Vague mô tả thông tin thiếu cụ thể hoặc thiếu rõ ràng.'],
+  ['We ran ___ milk, so I went to the shop.','out of',['over','into','through'],'Run out of nghĩa là hết một thứ gì đó.'],
+  ['Could you ___ this form before your appointment?','fill in',['turn down','take off','look after'],'Fill in a form là điền thông tin vào biểu mẫu.'],
+  ['“I’ll look after your cat this weekend.” Người nói sẽ làm gì?','Chăm sóc mèo',['Tìm kiếm mèo','Nhìn theo mèo','Dạy mèo chạy'],'Look after nghĩa là chăm sóc hoặc trông nom.'],
+  ['The path was ___, so only one person could walk along it at a time.','narrow',['smooth','deep','crowded'],'Narrow nghĩa là hẹp. Lối đi chỉ đủ cho một người mỗi lượt.'],
+  ['I felt ___ when I heard that everyone was safe.','relieved',['jealous','confused','ashamed'],'Relieved là nhẹ nhõm khi nỗi lo đã qua.'],
+  ['We bought a reusable bottle to ___ waste.','reduce',['repeat','replace with','remove from'],'Reduce waste nghĩa là giảm lượng chất thải.'],
+  ['“There is a shortage of nurses.” Từ “shortage” nghĩa là gì?','Sự thiếu hụt',['Sự gia tăng','Một danh sách ngắn','Việc đào tạo'],'A shortage of nurses là tình trạng thiếu y tá.'],
+  ['The team must ___ the deadline, so we submitted the report on Friday.','meet',['grow','reserve','follow up on'],'Meet a deadline nghĩa là hoàn thành công việc đúng hạn.'],
+  ['Please ___ the volume. I can’t hear the speaker.','turn up',['turn down','give up','put away'],'Turn up the volume nghĩa là tăng âm lượng.'],
+  ['“She turned down the offer.” Cô ấy đã làm gì?','Từ chối lời đề nghị',['Chấp nhận lời đề nghị','Tìm một lời đề nghị','Đặt ra điều kiện mới'],'Turn down an offer nghĩa là từ chối một lời đề nghị.'],
+  ['I want to ___ how much this ticket costs before I buy it.','find out',['get over','put off','look after'],'Find out nghĩa là tìm hiểu hoặc phát hiện ra thông tin.'],
+  ['The new device is ___ with my phone, so they can connect.','compatible',['fragile','remote','temporary'],'Compatible nghĩa là tương thích, có thể hoạt động cùng nhau.'],
+  ['“His argument lacked evidence.” Điều gì còn thiếu?','Bằng chứng',['Ý kiến','Thời gian','Mục tiêu'],'Evidence là dữ kiện hoặc bằng chứng dùng để hỗ trợ một lập luận.'],
+  ['Her first draft was messy, but she ___ it before submitting it.','revised',['ignored','forgot','misplaced'],'Revise a draft nghĩa là xem lại và chỉnh sửa bản nháp.'],
+  ['The rules are ___ to beginners and experienced players alike.','applicable',['opposed','attached','invisible'],'Applicable to chỉ phạm vi mà quy tắc có thể áp dụng.'],
+  ['The village is ___, with no major town nearby.','remote',['urban','central','nearby'],'Remote nghĩa là xa xôi, cách xa khu dân cư lớn.'],
+  ['“She took the feedback into account.” Cô ấy đã làm gì?','Cân nhắc các góp ý',['Xóa các góp ý','Ghi góp ý vào tài khoản','Từ chối mọi góp ý'],'Take something into account nghĩa là tính đến hoặc xem xét điều gì.'],
+  ['The change was ___: it had almost no effect on the final result.','negligible',['dramatic','essential','controversial'],'Negligible nghĩa là nhỏ đến mức có thể bỏ qua.'],
+  ['The organisation adopted measures to ___ the risk of fire.','mitigate',['increase','ignore','confirm'],'Mitigate the risk nghĩa là giảm mức độ hoặc tác động của rủi ro.'],
+  ['The report was ___, covering every step of the process.','comprehensive',['brief','ambiguous','optional'],'Comprehensive nghĩa là toàn diện, bao quát đầy đủ.'],
+  ['“We need a viable alternative.” Từ “viable” nghĩa là gì?','Khả thi',['Phức tạp','Có sẵn miễn phí','Đã được thử nghiệm'],'Viable là có khả năng thực hiện hoặc vận hành thành công.'],
+  ['His explanation was ___: each step followed logically from the previous one.','coherent',['contradictory','fragmented','irrelevant'],'Coherent nghĩa là mạch lạc và có trình tự hợp lý.'],
+  ['The medicine can ___ the symptoms, but it cannot cure the illness.','alleviate',['trigger','measure','prolong'],'Alleviate symptoms nghĩa là làm dịu hoặc giảm bớt triệu chứng.']
+]);
+
 export const practiceShort=[
   ['Viết dạng quá khứ của “go”.',['went'],'Go là động từ bất quy tắc. Dạng quá khứ đơn là went.'],
   ['Điền một từ: “My sister ___ breakfast at seven.” Dùng động từ have.',['has'],'My sister là ngôi thứ ba số ít. Have chuyển thành has.'],
@@ -33,7 +103,17 @@ export const practiceShort=[
   ['Điền một từ chỉ tần suất: “I ___ miss the bus. I am always early.”',['never'],'Never nghĩa là không bao giờ.'],
   ['Điền giới từ: “The lesson starts ___ 9:30.”',['at'],'Dùng at với giờ cụ thể.'],
   ['Viết dạng quá khứ của “buy”.',['bought'],'Buy là động từ bất quy tắc, có dạng quá khứ là bought.'],
-  ['Viết dạng số nhiều của “tomato”.',['tomatoes'],'Thêm -es vào cuối tomato thành tomatoes.']
+  ['Viết dạng số nhiều của “tomato”.',['tomatoes'],'Thêm -es vào cuối tomato thành tomatoes.'],
+  ['Điền dạng đúng của live: “They have ___ here since 2020.”',['lived'],'Have + quá khứ phân từ. Dạng quá khứ phân từ của live là lived.'],
+  ['Điền động từ khiếm khuyết chỉ khả năng trong quá khứ: “At age six, Mia ___ swim.”',['could'],'Could diễn tả khả năng trong quá khứ.'],
+  ['Điền một từ: “Please ___ a seat.”',['take'],'Take a seat là lời mời ngồi.'],
+  ['Viết dạng quá khứ phân từ của “choose”.',['chosen'],'Choose, chose, chosen lần lượt là nguyên mẫu, quá khứ đơn và quá khứ phân từ.'],
+  ['Điền từ chỉ kết quả: “It was late, ___ we went home.”',['so'],'So nối nguyên nhân và kết quả.'],
+  ['Điền giới từ: “I am looking forward ___ our trip.”',['to'],'Cụm look forward to có nghĩa là mong chờ.'],
+  ['Viết dạng so sánh nhất của “good”, không kèm the.',['best'],'Good có dạng so sánh hơn better và so sánh nhất best.'],
+  ['Viết động từ bắt đầu bằng r có nghĩa là “giảm bớt”.',['reduce'],'Reduce nghĩa là giảm số lượng, mức độ hoặc kích thước.'],
+  ['Điền một từ: “My bag is heavier ___ yours.”',['than'],'Than nối hai đối tượng khi so sánh hơn.'],
+  ['Viết dạng quá khứ đơn của “teach”.',['taught'],'Teach có dạng quá khứ đơn bất quy tắc là taught.']
 ].map(([question,acceptedAnswers,explanation],index)=>({
   id:'short-'+(index+1),type:'short',question,acceptedAnswers,explanation
 }));
@@ -56,7 +136,15 @@ export const practiceTrueFalse=[
   ['Câu “The film was boring” nói rằng bộ phim gây chán.',true,'Boring miêu tả thứ gây cảm giác chán. Bored miêu tả người cảm thấy chán.'],
   ['“Bigger” là dạng so sánh nhất của “big”.',false,'Bigger là dạng so sánh hơn. So sánh nhất là biggest.'],
   ['“Because” có thể giới thiệu nguyên nhân trong câu.',true,'Mệnh đề sau because trả lời tại sao việc trước đó xảy ra.'],
-  ['“Their” và “they’re” có thể thay thế cho nhau trong mọi câu.',false,'Their chỉ sở hữu, còn they’re là dạng rút gọn của they are.']
+  ['“Their” và “they’re” có thể thay thế cho nhau trong mọi câu.',false,'Their chỉ sở hữu, còn they’re là dạng rút gọn của they are.'],
+  ['“She has lived here for three years” có thể nói về người vẫn đang sống ở đây.',true,'Hiện tại hoàn thành với for nối một khoảng thời gian quá khứ với hiện tại.'],
+  ['“He suggested to go by train” dùng đúng cấu trúc với suggest.',false,'Có thể viết He suggested going by train. Sau suggest dùng V-ing hoặc mệnh đề.'],
+  ['“Reliable” có nghĩa là đáng tin cậy.',true,'A reliable source là một nguồn đáng tin cậy.'],
+  ['“I’m used to waking up early” nghĩa là tôi đã quen dậy sớm.',true,'Be used to + V-ing nghĩa là đã quen với một việc.'],
+  ['“I look forward to meet you” dùng đúng dạng động từ.',false,'To trong look forward to là giới từ. Dùng meeting sau to.'],
+  ['“A receipt” và “a recipe” cùng có nghĩa là hóa đơn.',false,'Receipt là hóa đơn. Recipe là công thức nấu ăn.'],
+  ['Trong “The work was completed yesterday”, chủ ngữ nhận hành động.',true,'Was completed là dạng bị động ở quá khứ đơn.'],
+  ['“The meeting has been postponed” nghĩa là cuộc họp đã được dời lịch.',true,'Postpone nghĩa là hoãn sang một thời điểm muộn hơn.']
 ].map(([question,answer,explanation],index)=>({
   id:'true-false-'+(index+1),type:'true-false',question,options:['Đúng','Sai'],correct:answer?0:1,explanation
 }));
@@ -150,6 +238,36 @@ export const readingPassages=[
       ['When would it probably be wet?',['On Friday night','On Saturday morning','On Saturday afternoon','On Sunday morning'],2,'Dự báo mới cho biết buổi chiều có khả năng mưa.'],
       ['What time did An choose?',['8 a.m.','10 a.m.','12 p.m.','3 p.m.'],1,'An dời buổi dã ngoại sang mười giờ sáng.'],
       ['What was An’s backup plan?',['To meet indoors','To cancel the trip immediately','To travel by bus','To wait until Sunday'],0,'Nếu dự báo lại thay đổi, cả nhóm sẽ gặp trong nhà.']
+    ]
+  },
+  {
+    id:'canteen',
+    title:'Counting What We Throw Away',
+    paragraphs:[
+      'A school canteen wanted to reduce food waste. For two weeks, students weighed the leftover food at lunch. They found that rice made up almost half of the waste. Several students explained that the standard serving was larger than they needed.',
+      'The canteen started offering a smaller portion, and anyone who was still hungry could ask for more. A month later, rice waste had dropped by a third. The staff kept both portion sizes because the change gave students a choice rather than a restriction.'
+    ],
+    questions:[
+      ['What did students measure at lunchtime?',['Leftover food','Waiting time','The number of lunches sold','The cost of each meal'],0,'Students weighed the leftover food nghĩa là học sinh cân phần thức ăn còn thừa.'],
+      ['What made up almost half of the waste?',['Vegetables','Rice','Bread','Fruit'],1,'Đoạn đầu nêu rice made up almost half of the waste.'],
+      ['What could students do if they were still hungry?',['Bring a lunch from home','Buy a second ticket','Ask for more food','Wait until the next day'],2,'Anyone who was still hungry could ask for more cho biết học sinh có thể xin thêm.'],
+      ['How much did rice waste drop after the change?',['By half','By a quarter','By two thirds','By a third'],3,'Dropped by a third nghĩa là giảm một phần ba.'],
+      ['What is the main idea of the passage?',['Giving students a choice can reduce waste.','Everyone should eat the same amount.','Weighing waste is too expensive for schools.','Rice should be removed from the menu.'],0,'Cả bài cho thấy lựa chọn khẩu phần phù hợp giúp giảm đồ thừa.']
+    ]
+  },
+  {
+    id:'museum',
+    title:'Opening the Museum After Hours',
+    paragraphs:[
+      'The town museum experimented with staying open until nine on Thursdays. Its director hoped the new hours would attract people who worked during the day. Entrance fees did not change, but visitors had to book in advance because there were fewer staff members on duty in the evening.',
+      'The experiment attracted a younger audience, yet ticket sales alone did not cover the extra costs. A local business offered to pay for one evening a month. The museum accepted the offer and scheduled guided tours on those evenings, when more staff would be available.'
+    ],
+    questions:[
+      ['Whom did the director originally hope to attract?',['People who worked during the day','Primary school groups','Foreign tour guides','Museum employees'],0,'Đoạn đầu nói mục tiêu là đón người làm việc vào ban ngày.'],
+      ['Why did visitors need to book in advance?',['Tickets became cheaper.','Fewer staff were available in the evening.','The museum had fewer exhibits.','Guided tours were compulsory.'],1,'Vì có ít nhân viên trực buổi tối, khách cần đặt chỗ trước.'],
+      ['What does “cover the extra costs” mean here?',['Hide the costs from visitors','Calculate the costs','Provide enough money to pay the costs','Reduce the price of each ticket'],2,'Cover the costs nghĩa là có đủ tiền để chi trả các khoản đó.'],
+      ['How often did the business offer financial support?',['Every Thursday','Twice a week','Only once','One evening a month'],3,'One evening a month nghĩa là một buổi tối mỗi tháng.'],
+      ['Why did the museum schedule tours on the supported evenings?',['More staff could work then.','Ticket prices were higher then.','The exhibits changed every month.','The museum would close earlier.'],0,'Câu cuối cho biết bảo tàng có thể bố trí thêm nhân viên vào các buổi được hỗ trợ.']
     ]
   }
 ].map(({id,title,paragraphs,questions})=>({

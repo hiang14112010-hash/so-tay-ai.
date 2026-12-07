@@ -1,4 +1,4 @@
-import {createLocalAPI,studyDay} from './local-api.mjs?v=18';
+import {createLocalAPI,studyDay} from './local-api.mjs?v=19';
 import {createVocabularyLoader} from './expanded-vocabulary.mjs?v=1';
 
 const encoder=new TextEncoder();
@@ -48,7 +48,8 @@ function initialState(id,username,name,backup={}){
   const cards=list('cards',500).filter(card=>uuidPattern.test(card.id)&&typeof card.word==='string'&&typeof card.meaning==='string')
     .map(card=>({id:card.id,userId:id,word:card.word.slice(0,80),meaning:card.meaning.slice(0,200),example:shortText(card.example,300),custom:true,pos:'Từ của bạn'}));
   const reviews=list('reviews',16000).filter(review=>wordIdPattern.test(review.wordId)&&dayPattern.test(review.due))
-    .map(review=>({wordId:review.wordId,userId:id,level:Number.isInteger(review.level)?Math.min(4,Math.max(0,review.level)):0,due:review.due}));
+    .map(review=>({wordId:review.wordId,userId:id,level:Number.isInteger(review.level)?Math.min(4,Math.max(0,review.level)):0,due:review.due,
+      ...(Number.isSafeInteger(review.studiedAt)&&review.studiedAt>0&&review.studiedAt<=Date.now()?{studiedAt:review.studiedAt}:{})}));
   const awards=list('awards',10000).filter(award=>typeof award.item==='string'&&dayPattern.test(award.day))
     .map(award=>({item:award.item.slice(0,80),userId:id,day:award.day,xp:10}));
   const conversations=list('conversations',300).filter(thread=>uuidPattern.test(thread.id)&&Array.isArray(thread.messages))
